@@ -16,6 +16,11 @@ def install(app, db, csrf, verify_csrf, require_user, password_hash, password_ok
                 products TEXT NOT NULL, destination TEXT NOT NULL, terms TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'received', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
 
+    @app.on_event("startup")
+    def init_orders():
+        with db() as conn:
+            conn.execute("""CREATE TABLE IF NOT EXISTS b2b_orders (order_id TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL REFERENCES b2b_rfq(token_hash), status TEXT NOT NULL DEFAULT 'confirmed', vehicle TEXT NOT NULL DEFAULT '', container TEXT NOT NULL DEFAULT '', eta TEXT NOT NULL DEFAULT '', document_refs TEXT NOT NULL DEFAULT '')""")
+
     def page(title, body):
         return HTMLResponse('<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>'+escape(title)+'</title><style>body{font:16px system-ui;background:#f5f7fa;color:#142c43;max-width:800px;margin:40px auto;padding:20px}form,article{background:white;padding:24px;border-radius:12px;margin:16px 0}label{display:block;margin:12px 0}input,textarea,select,button{box-sizing:border-box;width:100%;padding:12px;font:inherit}button{background:#142c43;color:white;border:0;border-radius:6px}a{color:#142c43}</style><h1>'+escape(title)+'</h1>'+body,headers={"Cache-Control":"no-store"})
 
@@ -102,10 +107,52 @@ def install(app, db, csrf, verify_csrf, require_user, password_hash, password_ok
         if not email: return RedirectResponse("/b2b/login",303)
         with db() as conn:
             rows=conn.execute("SELECT r.products,r.destination,r.terms,r.status FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash WHERE c.email=%s ORDER BY r.created_at DESC LIMIT 100",(email,)).fetchall()
-        return page("Müşteri paneli",'<a href="/b2b/rfq">Yeni teklif</a>'+''.join('<article>'+'<br>'.join(escape(str(v)) for v in row)+'</article>' for row in rows)+'<form method="post" action="/b2b/logout"><input type="hidden" name="csrf_token" value="'+csrf(request)+'"><button>Çıkış</button></form>')
+        return page("Müşteri paneli",'<a href="/b2b/rfq">Yeni teklif</a> · <a href="/b2b/orders">Siparişlerim</a>'+''.join('<article>'+'<br>'.join(escape(str(v)) for v in row)+'</article>' for row in rows)+'<form method="post" action="/b2b/logout"><input type="hidden" name="csrf_token" value="'+csrf(request)+'"><button>Çıkış</button></form>')
 
     @app.post("/b2b/logout")
     def customer_logout(request: Request, csrf_token: str=Form(...)):
         verify_csrf(request,csrf_token)
         request.session.clear()
         return RedirectResponse("/b2b/login",303)
+
+    @app.get("/admin/b2b/orders")
+    def admin_orders(request: Request):
+        require_user(request)
+        with db() as conn:
+            quotes=conn.execute("SELECT r.token_hash,r.company,r.products FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash LEFT JOIN b2b_orders o ON o.token_hash=r.token_hash WHERE r.status='quoted' AND o.order_id IS NULL").fetchall()
+            orders=conn.execute("SELECT order_id,status,vehicle,container,eta,document_refs FROM b2b_orders ORDER BY order_id").fetchall()
+        hidden='<input type="hidden" name="csrf_token" value="'+escape(csrf(request))+'">'
+        body='<h2>Onaylanmış tekliflerden sipariş oluştur</h2>'
+        for key,company,products in quotes:
+            body+='<article>'+escape(company)+' — '+escape(products)+'<form method="post" action="/admin/b2b/orders/create">'+hidden+'<input type="hidden" name="key" value="'+escape(key)+'"><button>Sipariş oluştur</button></form></article>'
+        for oid,status,vehicle,container,eta,refs in orders:
+            body+='<article><h2>'+escape(oid)+'</h2><p>'+escape(status)+'</p><form method="post" action="/admin/b2b/orders/update">'+hidden+'<input type="hidden" name="order_id" value="'+escape(oid)+'"><label>Durum<select name="status">'+''.join('<option'+(' selected' if s==status else '')+'>'+s+'</option>' for s in ("confirmed","preparing","shipped","delivered","cancelled"))+'</select></label>'+''.join('<label>'+label+'<input name="'+name+'" maxlength="200" value="'+escape(value,quote=True)+'"></label>' for label,name,value in (("Araç plakası","vehicle",vehicle),("Konteyner","container",container),("Tahmini teslimat","eta",eta),("CMR / fatura / gümrük belge referansları","document_refs",refs)))+'<button>Güncelle</button></form></article>'
+        return page("Sipariş ve lojistik yönetimi",body)
+
+    @app.post("/admin/b2b/orders/create")
+    def create_order(request: Request, key: str=Form(...,max_length=64), csrf_token: str=Form(...)):
+        require_user(request)
+        verify_csrf(request,csrf_token)
+        oid="TGG-"+secrets.token_hex(10).upper()
+        with db() as conn:
+            row=conn.execute("INSERT INTO b2b_orders(order_id,token_hash) SELECT %s,r.token_hash FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash WHERE r.token_hash=%s AND r.status='quoted' ON CONFLICT(token_hash) DO NOTHING RETURNING order_id",(oid,key)).fetchone()
+        if not row: raise HTTPException(409,"Order unavailable")
+        return RedirectResponse("/admin/b2b/orders",303)
+
+    @app.post("/admin/b2b/orders/update")
+    def update_order(request: Request, order_id: str=Form(...,max_length=64), status: str=Form(...), vehicle: str=Form("",max_length=200), container: str=Form("",max_length=200), eta: str=Form("",max_length=200), document_refs: str=Form("",max_length=200), csrf_token: str=Form(...)):
+        require_user(request)
+        verify_csrf(request,csrf_token)
+        if status not in {"confirmed","preparing","shipped","delivered","cancelled"}: raise HTTPException(400)
+        with db() as conn:
+            row=conn.execute("UPDATE b2b_orders SET status=%s,vehicle=%s,container=%s,eta=%s,document_refs=%s WHERE order_id=%s RETURNING order_id",(status,vehicle,container,eta,document_refs,order_id)).fetchone()
+        if not row: raise HTTPException(404)
+        return RedirectResponse("/admin/b2b/orders",303)
+
+    @app.get("/b2b/orders")
+    def customer_orders(request: Request):
+        email=request.session.get("b2b_customer")
+        if not email: return RedirectResponse("/b2b/login",303)
+        with db() as conn:
+            rows=conn.execute("SELECT o.order_id,r.products,o.status,o.vehicle,o.container,o.eta,o.document_refs FROM b2b_orders o JOIN b2b_customer_requests c ON c.token_hash=o.token_hash JOIN b2b_rfq r ON r.token_hash=o.token_hash WHERE c.email=%s",(email,)).fetchall()
+        return page("Siparişlerim",'<a href="/b2b/account">Müşteri paneli</a>'+''.join('<article>'+'<br>'.join(escape(label)+': '+escape(str(v)) for label,v in zip(("Sipariş","Ürünler","Durum","Araç","Konteyner","Tahmini teslimat","Belge referansları"),row))+'</article>' for row in rows))
