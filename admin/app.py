@@ -163,11 +163,17 @@ def init_db():
             conn.execute("INSERT INTO users(username,password_hash) VALUES (%s,%s) ON CONFLICT(username) DO NOTHING", (INITIAL_USER, password_hash(INITIAL_PASSWORD)))
         defaults = {
             "company_name": "TOPRAK GRUP GLOBAL GIDA İNŞAAT İTHALAT İHRACAT TİCARET VE SANAYİ LİMİTED ŞİRKETİ",
-            "phone": "+90 505 472 89 85", "email": "info@toprakgrupglobal.com.tr",
+            "phone": "+90 505 472 89 85", "email": delivery.MAILBOX,
             "address": "Kışla Mahallesi, 65400 Van", "site_title": "Toprak Grup Global",
         }
         for key, value in defaults.items():
             conn.execute("INSERT INTO settings(key,value) VALUES (%s,%s) ON CONFLICT(key) DO NOTHING", (key, value))
+        # Migrate only the old default once. Preserve admin edits on restart.
+        conn.execute("CREATE TABLE IF NOT EXISTS app_migrations (name TEXT PRIMARY KEY)")
+        first = conn.execute("INSERT INTO app_migrations(name) VALUES (%s) ON CONFLICT(name) DO NOTHING RETURNING name", ("contact_gmail_v1",)).fetchone()
+        if first:
+            conn.execute("UPDATE settings SET value=%s, updated_at=NOW() WHERE key='email' AND value=%s",
+                         (delivery.MAILBOX, "info@toprakgrupglobal.com.tr"))
         seed_entries = [
             ("product","muz-ticareti","Muz Ticareti","Ekvador ve Hindistan kaynaklı muz tedariki.","Ekvador · Hindistan",10),
             ("product","karpuz-ticareti","Karpuz Ticareti","Seçkin üretim bölgelerinden taze karpuz ticareti.","Uluslararası",20),

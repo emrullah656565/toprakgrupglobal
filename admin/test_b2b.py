@@ -7,7 +7,12 @@ class RFQTest(unittest.TestCase):
     def test_flow(self):
         with tempfile.TemporaryDirectory() as d:
             os.environ["DATABASE_URL"] = ""
-            for key in ("RESEND_API_KEY", "B2B_MAIL_FROM", "RENDER"):
+            for key in (
+                "GMAIL_CLIENT_ID",
+                "GMAIL_CLIENT_SECRET",
+                "GMAIL_REFRESH_TOKEN",
+                "RENDER",
+            ):
                 os.environ.pop(key, None)
             os.environ["SQLITE_PATH"] = str(Path(d) / "test.db")
             os.environ["ADMIN_INITIAL_PASSWORD"] = "test-only-password-123"
@@ -241,6 +246,7 @@ class RFQTest(unittest.TestCase):
                     ).status_code,
                     409,
                 )
+                self.assertEqual(change("confirmed"), 303)
                 self.assertEqual(change("delivered"), 409)
                 self.assertEqual(change("preparing", eta="2026-02-31"), 400)
                 self.assertEqual(change("preparing"), 303)
@@ -273,6 +279,7 @@ class RFQTest(unittest.TestCase):
                     ),
                 )
                 result = c.get("/b2b/orders")
+                self.assertEqual(result.text.count("Onaylandı"), 1)
                 self.assertIn("Teslim edildi", result.text)
                 self.assertIn("Yolda", result.text)
                 self.assertIn("&lt;test&gt;", result.text)

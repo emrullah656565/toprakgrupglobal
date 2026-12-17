@@ -6,6 +6,65 @@ from fastapi.testclient import TestClient
 
 
 class Portal(unittest.TestCase):
+    def test_gmail_message(self):
+        import delivery, json
+        from base64 import urlsafe_b64decode
+        from email import message_from_bytes, policy
+
+        with patch.dict(
+            os.environ, dict.fromkeys(delivery.GMAIL_KEYS, "fake")
+        ), patch.object(
+            delivery,
+            "_post",
+            side_effect=[{"access_token": "test-token"}, {"id": "test"}],
+        ) as transport:
+            delivery.send(
+                "case01", "buyer@example.invalid", "Teklif alındı", "Sipariş alındı"
+            )
+            self.assertEqual(transport.call_count, 2)
+            host, path, payload, headers = transport.call_args.args
+            self.assertEqual(
+                (host, path),
+                (
+                    "gmail.googleapis.com",
+                    "/gmail/v1/users/toprake363@gmail.com/messages/send",
+                ),
+            )
+            msg = message_from_bytes(
+                urlsafe_b64decode(json.loads(payload)["raw"]), policy=policy.default
+            )
+            self.assertEqual(msg["From"].addresses[0].addr_spec, "toprake363@gmail.com")
+            self.assertEqual(msg["Reply-To"], "toprake363@gmail.com")
+            self.assertEqual(msg["To"], "buyer@example.invalid")
+            self.assertIsNone(msg["Cc"])
+            self.assertIsNone(msg["Bcc"])
+            self.assertEqual(msg["Subject"], "Teklif alındı")
+            self.assertEqual(msg.get_content().strip(), "Sipariş alındı")
+
+    def test_contact_migration(self):
+        import app, delivery
+
+        with tempfile.TemporaryDirectory() as d, patch.dict(
+            os.environ, {"SQLITE_PATH": d + "/data"}
+        ), patch.object(app, "DATABASE_URL", ""):
+            with app.db() as conn:
+                conn.execute(
+                    "CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT, updated_at TIMESTAMP)"
+                )
+                conn.execute(
+                    "INSERT INTO settings(key,value) VALUES ('email','info@toprakgrupglobal.com.tr')"
+                )
+            app.init_db()
+            self.assertEqual(app.public_content()["company"]["email"], delivery.MAILBOX)
+            with app.db() as conn:
+                conn.execute(
+                    "UPDATE settings SET value='new@example.invalid' WHERE key='email'"
+                )
+            app.init_db()
+            self.assertEqual(
+                app.public_content()["company"]["email"], "new@example.invalid"
+            )
+
     def test_portal(self):
         import app, delivery
 
@@ -21,8 +80,9 @@ class Portal(unittest.TestCase):
             os.environ,
             {
                 "SQLITE_PATH": d + "/db",
-                "RESEND_API_KEY": "test",
-                "B2B_MAIL_FROM": "test@example.com",
+                "GMAIL_CLIENT_ID": "test",
+                "GMAIL_CLIENT_SECRET": "test",
+                "GMAIL_REFRESH_TOKEN": "test",
             },
         ), patch.object(app, "DATABASE_URL", url), patch.object(
             delivery, "send"
@@ -89,8 +149,13 @@ class Portal(unittest.TestCase):
                     ).status_code,
                     200,
                 )
-                self.assertIn("/account?", sent())
-                self.assertEqual(mail.call_args.args[1], data["email"])
+                self.assertEqual(mail.call_count, 1)
+                mail.reset_mock()
+                sent()
+                messages = {call.args[1]: call.args[3] for call in mail.call_args_list}
+                self.assertIn("/account?", messages[data["email"]])
+                self.assertIn("/admin/b2b", messages[delivery.MAILBOX])
+                self.assertNotIn("token=", messages[delivery.MAILBOX])
                 old = c.cookies.get("session")
                 with app.db() as conn:
                     key = conn.execute("SELECT token_hash FROM b2b_rfq").fetchone()[0]
@@ -105,7 +170,11 @@ class Portal(unittest.TestCase):
                             "INSERT INTO b2b_customer_requests VALUES (%s,%s)",
                             (code, data["email"]),
                         )
-                self.assertIn("TGG-TEST", sent())
+                mail.reset_mock()
+                sent()
+                messages = {call.args[1]: call.args[3] for call in mail.call_args_list}
+                self.assertIn("TGG-TEST", messages[data["email"]])
+                self.assertIn("/admin/b2b/orders", messages[delivery.MAILBOX])
                 for i, n in enumerate([20, 20, 5], 1):
                     self.assertEqual(
                         c.get("/b2b/account?p=" + str(i)).text.count("<article>"), n

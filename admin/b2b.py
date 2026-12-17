@@ -187,9 +187,9 @@ def install(
                     "INSERT INTO b2b_customer_requests(token_hash,email) VALUES (%s,%s)",
                     (hashlib.sha256(token.encode()).hexdigest(), customer),
                 )
-                delivery.notify(
-                    conn, hashlib.sha256(token.encode()).hexdigest(), "received"
-                )
+            delivery.notify(
+                conn, hashlib.sha256(token.encode()).hexdigest(), "received"
+            )
         return portal(request, "received", token=token)
 
     @app.get("/b2b/track")
@@ -555,7 +555,8 @@ def install(
                 raise HTTPException(400, "Geçersiz tarih")
         with db() as conn:
             current = conn.execute(
-                "SELECT status FROM b2b_orders WHERE order_id=%s", (order_id,)
+                "SELECT status,vehicle,container,eta,document_refs FROM b2b_orders WHERE order_id=%s",
+                (order_id,),
             ).fetchone()
             if not current:
                 raise HTTPException(404)
@@ -564,6 +565,14 @@ def install(
                 status != previous and status not in transitions[previous]
             ):
                 raise HTTPException(409, "Geçersiz durum değişikliği")
+            if tuple(current) == (
+                status,
+                vehicle.strip(),
+                container.strip(),
+                eta,
+                document_refs.strip(),
+            ):
+                return RedirectResponse("/admin/b2b/orders", 303)
             row = conn.execute(
                 "UPDATE b2b_orders SET status=%s,vehicle=%s,container=%s,eta=%s,document_refs=%s WHERE order_id=%s AND status=%s RETURNING order_id",
                 (

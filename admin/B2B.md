@@ -2,12 +2,17 @@
 
 Bu değişiklik mevcut PostgreSQL tablolarını korur. İlk açılışta müşteri başına bir doğrulama kaydı, gönderim kuyruğu ve istek sınırı tabloları oluşturulur. Mevcut müşteriler ilk girişte doğrulama bağlantısı isteyebilir. Kullanıcı, e-postadaki bağlantıyı açtıktan sonra kayıt şifresini de girmelidir. Şifre sıfırlama veya doğrulama bağlantıları yalnızca bir kez ve 30 dakika içinde kullanılabilir.
 
-## E-posta
+## Gmail kurulumu
 
-- Gönderim için Resend üzerinde doğrulanmış gönderici adresi ve gönderim yetkisiyle sınırlanmış anahtar gerekir. Anahtarı GitHub’a veya sohbet mesajına eklemeyin.
-- Render üzerinde toprak-grup-admin hizmetinin Environment bölümünde RESEND_API_KEY ve B2B_MAIL_FROM değerlerini gizli olarak tanımlayın. Gönderici örneği olarak bildirim@toprakgrupglobal.com.tr yalnızca alan adı ve gönderici doğrulandıysa kullanılabilir. İzleme amaçlı bağlantı yeniden yazmayı kapatın. Uygulama HTTPS üzerinden gönderir.
-- Üretimde e-posta ayarları yokken yeni kayıt ve şifre sıfırlama hizmetleri kullanılamaz. Ayarlar yokken geliştirme bilgisayarında yerel testler dışarıya posta göndermeden çalışabilir.
-- Doğrulanmış müşteriye yeni teklif, teklif durumu, sipariş ve sevkiyat güncellemeleri gönderilir. Misafir tekliflerine e-posta gönderilmez. Kuyruk uygulamanın içinde çalışır. Ücretsiz Render hizmeti uyurken gönderimler gecikebilir. Hatalı gönderimler en fazla altı kez denenir. Gönderim sağlayıcısının kabulü gelen kutusuna teslim garantisi vermez.
+Genel iletişim, müşterinin yanıt adresi, yönetici bildirimleri ve gönderici hesabı toprake363@gmail.com olarak ayarlandı. İnsan kaynakları ve kişisel veri başvuru adresleri değişmedi. Gmail, bu uygulamaya ayrı gönderim izni vermeden otomatik posta çalışmaz. ChatGPT içindeki Gmail bağlantısı Render’a aktarılmaz.
+
+1. Google Cloud Console üzerinde projede Gmail API’yi etkinleştirin. Google Auth Platform’da OAuth istemci türü olarak Masaüstü uygulamasını seçin. Yalnızca gmail.send kapsamı kullanılır. İstemci JSON dosyasını kendi bilgisayarınıza indirin.
+2. Kendi bilgisayarınızda Python ile `python -m pip install google-auth-oauthlib` ardından `python scripts/gmail_setup.py` çalıştırın. JSON yolunu girin ve açılan Google sayfasında toprake363@gmail.com hesabını seçerek gönderim izni verin. Harici uygulama test modundaysa Google’ın yenileme anahtarı genellikle yedi gün sonra sona erer. Sürekli kullanım için Google’ın yayın ve doğrulama koşullarını kontrol edin.
+3. Bilgisayarınızın kullanıcı klasöründe oluşan gizli `.toprak-gmail.env` dosyasındaki GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET ve GMAIL_REFRESH_TOKEN değerlerini yalnızca Render üzerindeki toprak-grup-admin hizmetinin Environment bölümüne girin. Yayın onayına kadar Save only seçin. Anahtarları sohbete veya depoya göndermeyin. Yerel dosyaları koruyun ve aktarım doğrulandıktan sonra gereksiz gizli kopyaları kaldırın.
+4. Üretimde gönderim ayarları yokken yeni kayıt ve şifre sıfırlama çalışmaz. Ayarlar olmadan yerel testler gerçek posta göndermez. Yayından önce test adresinde teslimatı ve yanıt adresini doğrulayın.
+
+Yöneticiye teklif ve sipariş bildirimleri, doğrulanmış müşteriye kendi durum güncellemeleri gönderilir. Doğrulama ve şifre yenileme bağlantıları sadece hesap sahibine gider. Misafir taleplerinde yalnızca yöneticiye bildirim gönderilir. Kuyruk uygulama içinde çalışır. Ücretsiz Render hizmeti uyurken gönderim gecikebilir. Başarısız gönderimler en fazla altı kez denenir. Sağlayıcı kabulü gelen kutusuna teslim garantisi değildir.
+
 - Kullanıcı girişlerinde hesap koruması için istek sınırı uygulanır. Şifre yenileme ve çıkış müşterinin eski oturumlarını geçersiz kılar. Yönetici şifresi değişirse eski oturumlar da kapatılır.
 
 ## Yayından önce

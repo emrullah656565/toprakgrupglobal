@@ -1,12 +1,19 @@
 """Transactional mail outbox. Signed action links are generated only at send time."""
 
 import asyncio, hashlib, hmac, http.client, json, logging, os, re, secrets, time
+from base64 import urlsafe_b64encode
+from email.message import EmailMessage
+from email.policy import SMTP
+from urllib.parse import urlencode
 from fastapi import HTTPException
 from portal_i18n import TEXT
 
+MAILBOX = "toprake363@gmail.com"
+GMAIL_KEYS = ("GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN")
+
 
 def configured():
-    return bool(os.getenv("RESEND_API_KEY") and os.getenv("B2B_MAIL_FROM"))
+    return all(os.getenv(key, "").strip() for key in GMAIL_KEYS)
 
 
 def init(conn):
@@ -68,6 +75,8 @@ def queue(conn, email, kind, lang, detail=""):
 
 
 def notify(conn, key, state, oid=""):
+    # Never forward account action links or private RFQ tracking codes.
+    queue(conn, MAILBOX, "staff_" + state, "tr", oid)
     row = conn.execute(
         """SELECT i.email,i.lang FROM b2b_identity i JOIN b2b_customer_requests r
        ON r.email=i.email WHERE i.verified=1 AND r.token_hash=%s""",
@@ -94,31 +103,48 @@ def consume(conn, secret, token, kind):
     return row[0]
 
 
-def send(mid, email, subject, body):
-    client = http.client.HTTPSConnection("api.resend.com", timeout=8)
+def _post(host, path, payload, headers):
+    client = http.client.HTTPSConnection(host, timeout=8)
     try:
-        client.request(
-            "POST",
-            "/emails",
-            json.dumps(
-                {
-                    "from": os.environ["B2B_MAIL_FROM"],
-                    "to": [email],
-                    "subject": subject,
-                    "text": body,
-                }
-            ),
-            {
-                "Authorization": "Bearer " + os.environ["RESEND_API_KEY"],
-                "Content-Type": "application/json",
-                "Idempotency-Key": mid,
-            },
-        )
-        reply = client.getresponse()
-        if reply.status not in (200, 201, 202):
-            raise RuntimeError("Mail provider refused delivery")
+        client.request("POST", path, payload, headers)
+        response = client.getresponse()
+        if response.status != 200:
+            raise RuntimeError(f"Google mail request failed ({response.status})")
+        return json.loads(response.read())
     finally:
         client.close()
+
+
+def send(mid, email, subject, body):
+    msg = EmailMessage(policy=SMTP)
+    msg["From"] = f"Toprak Grup Global <{MAILBOX}>"
+    msg["Reply-To"] = MAILBOX
+    msg["To"] = email
+    msg["Subject"] = subject
+    msg["Message-ID"] = f"<{mid}@toprakgrupglobal.com.tr>"
+    msg.set_content(body)
+    token = _post(
+        "oauth2.googleapis.com",
+        "/token",
+        urlencode(
+            {
+                "client_id": os.environ["GMAIL_CLIENT_ID"],
+                "client_secret": os.environ["GMAIL_CLIENT_SECRET"],
+                "refresh_token": os.environ["GMAIL_REFRESH_TOKEN"],
+                "grant_type": "refresh_token",
+            }
+        ),
+        {"Content-Type": "application/x-www-form-urlencoded"},
+    )["access_token"]
+    # Name the authorized mailbox explicitly so credentials for another account fail.
+    result = _post(
+        "gmail.googleapis.com",
+        f"/gmail/v1/users/{MAILBOX}/messages/send",
+        json.dumps({"raw": urlsafe_b64encode(msg.as_bytes()).decode("ascii")}),
+        {"Content-Type": "application/json", "Authorization": "Bearer " + token},
+    )
+    if not result.get("id"):
+        raise RuntimeError("Missing Gmail message ID")
 
 
 def drain(db, secret):
@@ -138,8 +164,13 @@ def drain(db, secret):
             ).fetchone():
                 continue
         base = "https://toprak-grup-admin.onrender.com/b2b/"
-        title = TEXT[kind][lang]
-        if kind in ("verify", "reset"):
+        staff = kind.startswith("staff_")
+        title = TEXT[kind.removeprefix("staff_")][lang]
+        if staff:
+            section = "/orders" if detail else ""
+            title = ("Sipariş" if detail else "Teklif") + " · " + title
+            body = f"{detail} {title}\nhttps://toprak-grup-admin.onrender.com/admin/b2b{section}"
+        elif kind in ("verify", "reset"):
             body = (
                 f"{title}\n{base}{kind}?lang={lang}#token={mid}.{digest(secret,mid)}\n\n"
                 + TEXT["expires"][lang]
