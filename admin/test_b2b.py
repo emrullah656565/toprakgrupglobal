@@ -33,4 +33,16 @@ class RFQTest(unittest.TestCase):
                 import hashlib
                 c.post("/admin/b2b",data=dict(key=hashlib.sha256(token.encode()).hexdigest(),status="quoted",csrf_token=csrf("/admin/b2b")))
                 self.assertIn("quoted",c.post("/b2b/track",data=dict(token=token,csrf_token=csrf("/b2b/track"))).text)
+                c.cookies.clear()
+                self.assertEqual(c.get("/b2b/account",follow_redirects=False).status_code,303)
+                for email in ("first@example.com","second@example.com"):
+                    self.assertEqual(c.post("/b2b/register",data=dict(email=email,company="Customer",password="customer-test-123",csrf_token=csrf("/b2b/register")),follow_redirects=False).status_code,303)
+                self.assertEqual(c.post("/b2b/login",data=dict(email="first@example.com",password="wrong",csrf_token=csrf("/b2b/login"))).status_code,401)
+                c.post("/b2b/login",data=dict(email="first@example.com",password="customer-test-123",csrf_token=csrf("/b2b/login")))
+                c.post("/b2b/rfq",data=dict(data,products="PRIVATE-FIRST-QUOTE",csrf_token=csrf("/b2b/rfq")))
+                self.assertIn("PRIVATE-FIRST-QUOTE",c.get("/b2b/account").text)
+                self.assertEqual(c.get("/admin/b2b").status_code,401)
+                c.post("/b2b/logout",data=dict(csrf_token=csrf("/b2b/account")))
+                c.post("/b2b/login",data=dict(email="second@example.com",password="customer-test-123",csrf_token=csrf("/b2b/login")))
+                self.assertNotIn("PRIVATE-FIRST-QUOTE",c.get("/b2b/account").text)
 if __name__=="__main__": unittest.main()
