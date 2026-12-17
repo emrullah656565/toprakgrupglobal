@@ -13,6 +13,9 @@ class RFQTest(unittest.TestCase):
                 def csrf(path):
                     return re.search(r'name="csrf_token" value="([^"]+)"',c.get(path).text).group(1)
                 self.assertEqual(c.get("/health").status_code,200)
+                prefill=c.get("/b2b/rfq",params={"products":"GPPS 24 ton <script>"})
+                self.assertIn("GPPS 24 ton &lt;script&gt;",prefill.text)
+                self.assertEqual(c.get("/b2b/rfq",params={"products":"x"*3001}).status_code,400)
                 self.assertEqual(c.get("/admin/b2b").status_code,401)
                 data=dict(company="Test company",email="test@example.com",products="GPPS 100 MT",destination="Mersin",terms="CIF")
                 self.assertEqual(c.post("/b2b/rfq",data=dict(data,csrf_token="bad")).status_code,403)
