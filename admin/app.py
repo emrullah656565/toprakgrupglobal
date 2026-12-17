@@ -356,4 +356,4 @@ def public_content(kind: Optional[str] = None):
 
 
 from b2b import install as install_b2b
-install_b2b(app, db, csrf, verify_csrf, require_user)
+install_b2b(app, db, csrf, verify_csrf, require_user, password_hash, password_ok)
