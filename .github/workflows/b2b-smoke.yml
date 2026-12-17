@@ -1,0 +1,14 @@
+name: B2B smoke tests
+on:
+  push:
+    branches: [b2b-platform]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r admin/requirements.txt httpx
+      - run: cd admin && python -m unittest -v test_b2b
