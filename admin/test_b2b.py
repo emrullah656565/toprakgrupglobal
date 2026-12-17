@@ -20,6 +20,15 @@ class RFQTest(unittest.TestCase):
                     ).group(1)
 
                 self.assertEqual(c.get("/health").status_code, 200)
+                mirror = "https://toprak-grup-global.onrender.com"
+                api = "/api/public/content?kind=product"
+                result = c.get(api, headers={"Origin": mirror})
+                self.assertEqual(result.headers["Access-Control-Allow-Origin"], mirror)
+                self.assertIn("Origin", result.headers["Vary"])
+                foreign = c.get(api, headers={"Origin": "https://other.example"})
+                self.assertNotEqual(foreign.headers["Access-Control-Allow-Origin"], "https://other.example")
+                private = c.get("/b2b/rfq", headers={"Origin": mirror})
+                self.assertNotIn("Access-Control-Allow-Origin", private.headers)
                 prefill = c.get("/b2b/rfq", params={"products": "GPPS 24 ton <script>"})
                 self.assertIn("GPPS 24 ton &lt;script&gt;", prefill.text)
                 self.assertEqual(
