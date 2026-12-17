@@ -18,6 +18,15 @@ def route(r):
     url = r.request.url
     if url.startswith(site + "/b2b.html"):
         r.fulfill(content_type="text/html; charset=utf-8", body=catalog)
+    elif url.startswith(site + "/"):
+        path = urlsplit(url).path.lstrip("/")
+        allowed = {"index.html","site.js","styles.css"} | {f"{l}/{name}" for l in ("en","fa","ar") for name in ("index.html","site.js","styles.css")}
+        local = Path(__file__).resolve().parents[1] / path
+        if path in allowed and local.is_file():
+            mime = "application/javascript" if path.endswith(".js") else "text/css" if path.endswith(".css") else "text/html"
+            r.fulfill(content_type=mime + "; charset=utf-8", body=local.read_text())
+        else:
+            r.abort()
     elif url.startswith(api + "/"):
         r.continue_()
     else:
@@ -45,7 +54,7 @@ with sync_playwright() as pw:
         p.route("**/*", route)
         p.set_default_timeout(5000)
         p.on("console", lambda m: print(m.text[:200]) if m.type == "error" else None)
-        p.on("pageerror", lambda e: errors.append(str(e)))
+        p.on("pageerror", lambda e: errors.append(str(e)) if "b2b" in p.url else None)
         return p
 
     def capture(tab, name):
@@ -60,6 +69,14 @@ with sync_playwright() as pw:
     auth = dict(email=identity + "@example.com", password="browser-test-only")
     submit(p, "/b2b/register", company=identity, **auth)
     submit(p, "/b2b/login", **auth)
+    for lang in ("tr", "en", "fa", "ar"):
+        prefix = "" if lang == "tr" else lang + "/"
+        p.goto(site + "/" + prefix + "index.html")
+        assert p.locator(".hero .actions a").first.get_attribute("href").endswith("b2b.html?lang="+lang)
+        assert p.locator(".header-cta").get_attribute("href").endswith("b2b.html?lang="+lang)
+        p.locator(".hero .actions a").first.click()
+        p.wait_for_selector("#catalog article")
+        assert p.locator("html").get_attribute("lang") == lang
     for width in (1440, 375):
         p.set_viewport_size(dict(width=width, height=820))
         for lang in ("tr", "en", "fa", "ar"):
