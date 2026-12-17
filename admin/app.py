@@ -11,6 +11,7 @@ from typing import Optional
 
 import psycopg
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -18,12 +19,14 @@ from starlette.middleware.sessions import SessionMiddleware
 
 BASE_DIR = os.path.dirname(__file__)
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
-SESSION_SECRET = os.environ.get("SESSION_SECRET", secrets.token_urlsafe(48))
+SESSION_SECRET = os.getenv("SESSION_SECRET") or secrets.token_urlsafe(48)
+if os.getenv("RENDER") and (not DATABASE_URL or len(os.getenv("SESSION_SECRET","")) < 32):
+    raise RuntimeError("Persistent database and session secret required")
 INITIAL_USER = os.environ.get("ADMIN_USERNAME", "admin")
 INITIAL_PASSWORD = os.environ.get("ADMIN_INITIAL_PASSWORD", "")
 PUBLIC_ORIGIN = os.environ.get("PUBLIC_ORIGIN", "https://toprakgrupglobal.com.tr")
 MAX_UPLOAD = 10 * 1024 * 1024
-ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"}
+ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
 app = FastAPI(title="Toprak Grup Global Yönetim Paneli", docs_url=None, redoc_url=None)
 app.add_middleware(SessionMiddleware, secret_key=SESSION_SECRET, https_only=True, same_site="lax", max_age=60 * 60 * 8)
@@ -110,7 +113,7 @@ def csrf(request: Request):
 
 def verify_csrf(request: Request, token: str):
     expected = request.session.get("csrf", "")
-    if not expected or not hmac.compare_digest(token, expected):
+    if not expected or not token.isascii() or not hmac.compare_digest(token, expected):
         raise HTTPException(403, "Geçersiz güvenlik anahtarı")
 
 
@@ -180,6 +183,12 @@ def startup():
     init_db()
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    # Avoid reflecting passwords or private form contents.
+    return JSONResponse({"detail": "Form bilgilerini kontrol edin."}, status_code=422)
+
+
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
@@ -189,11 +198,21 @@ async def security_headers(request: Request, call_next):
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     if request.url.path.startswith("/api/public") or request.url.path.startswith("/media/"):
         response.headers["Access-Control-Allow-Origin"] = PUBLIC_ORIGIN
+    if request.url.path.startswith(("/admin", "/b2b")):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path.startswith(("/b2b", "/admin/b2b")):
+        response.headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    if request.url.path.startswith("/media/"):
+        response.headers["Content-Security-Policy"] = "sandbox; default-src 'none'"
     return response
 
 
 @app.get("/health")
 def health():
+    with db() as conn:
+        conn.execute("SELECT order_id FROM b2b_orders LIMIT 1").fetchone()
     return {"status": "ok"}
 
 
@@ -215,7 +234,7 @@ def login_page(request: Request):
 
 @app.post("/admin/login", response_class=HTMLResponse)
 def login(request: Request, username: str = Form(...), password: str = Form(...), csrf_token: str = Form(...)):
-    # Login does not mutate protected content; authenticated admin actions remain CSRF-protected.
+    verify_csrf(request, csrf_token)
     with db() as conn:
         row = conn.execute("SELECT username,password_hash,role FROM users WHERE username=%s AND active=TRUE", (username,)).fetchone()
     if not row or not password_ok(password, row[1]):
