@@ -197,7 +197,13 @@ async def security_headers(request: Request, call_next):
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     if request.url.path.startswith("/api/public") or request.url.path.startswith("/media/"):
-        response.headers["Access-Control-Allow-Origin"] = PUBLIC_ORIGIN
+        origin = request.headers.get("origin")
+        secondary = "https://toprak-grup-global.onrender.com"
+        if request.url.path == "/api/public/content" and request.method == "GET":
+            response.headers.add_vary_header("Origin")
+            response.headers["Access-Control-Allow-Origin"] = secondary if origin == secondary else PUBLIC_ORIGIN
+        else:
+            response.headers["Access-Control-Allow-Origin"] = PUBLIC_ORIGIN
     if request.url.path.startswith(("/admin", "/b2b")):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
