@@ -5,10 +5,12 @@ from html import escape
 from fastapi import Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-def install(app, db, csrf, verify_csrf, require_user):
+def install(app, db, csrf, verify_csrf, require_user, password_hash, password_ok):
     @app.on_event("startup")
     def init_rfq():
         with db() as conn:
+            conn.execute("""CREATE TABLE IF NOT EXISTS b2b_customers (email TEXT PRIMARY KEY, company TEXT NOT NULL, password_hash TEXT NOT NULL)""")
+            conn.execute("""CREATE TABLE IF NOT EXISTS b2b_customer_requests (token_hash TEXT PRIMARY KEY, email TEXT NOT NULL REFERENCES b2b_customers(email))""")
             conn.execute("""CREATE TABLE IF NOT EXISTS b2b_rfq (
                 token_hash TEXT PRIMARY KEY, company TEXT NOT NULL, email TEXT NOT NULL,
                 products TEXT NOT NULL, destination TEXT NOT NULL, terms TEXT NOT NULL,
@@ -30,6 +32,9 @@ def install(app, db, csrf, verify_csrf, require_user):
         token=secrets.token_urlsafe(32)
         with db() as conn:
             conn.execute("INSERT INTO b2b_rfq(token_hash,company,email,products,destination,terms) VALUES (%s,%s,%s,%s,%s,%s)",(hashlib.sha256(token.encode()).hexdigest(),company,email,products,destination,terms))
+            customer=request.session.get("b2b_customer")
+            if customer:
+                conn.execute("INSERT INTO b2b_customer_requests(token_hash,email) VALUES (%s,%s)",(hashlib.sha256(token.encode()).hexdigest(),customer))
         return page("Request received / Talep alındı", "<p>Save your private tracking code / Özel takip kodunuzu saklayın:</p><p>"+escape(token)+"</p><a href='/b2b/track'>Track request / Talep takibi</a>")
 
     @app.get("/b2b/track")
@@ -59,3 +64,48 @@ def install(app, db, csrf, verify_csrf, require_user):
         with db() as conn:
             conn.execute("UPDATE b2b_rfq SET status=%s WHERE token_hash=%s",(status,key))
         return RedirectResponse("/admin/b2b",303)
+
+    def customer_form(request, register=False):
+        return page("Müşteri kaydı" if register else "Müşteri girişi", '<form method="post"><input type="hidden" name="csrf_token" value="'+csrf(request)+'">'+('<label>Şirket<input name="company" required maxlength="200"></label>' if register else '')+'<label>E-posta<input type="email" name="email" required maxlength="254"></label><label>Şifre<input type="password" name="password" required maxlength="128" minlength="12"></label><button>Devam et</button></form><a href="/b2b/register">Kayıt ol</a> · <a href="/b2b/login">Giriş yap</a>')
+
+    @app.get("/b2b/register")
+    def register_form(request: Request):
+        return customer_form(request,True)
+
+    @app.post("/b2b/register")
+    def register(request: Request, email: str=Form(...,max_length=254), company: str=Form(...,max_length=200), password: str=Form(...,min_length=12,max_length=128), csrf_token: str=Form(...)):
+        verify_csrf(request,csrf_token)
+        email=email.strip().lower()
+        if "@" not in email or not company.strip(): raise HTTPException(400)
+        with db() as conn:
+            row=conn.execute("INSERT INTO b2b_customers(email,company,password_hash) VALUES (%s,%s,%s) ON CONFLICT(email) DO NOTHING RETURNING email",(email,company,password_hash(password))).fetchone()
+        if not row: raise HTTPException(409,"Registration unavailable")
+        return RedirectResponse("/b2b/login",303)
+
+    @app.get("/b2b/login")
+    def customer_login_form(request: Request):
+        return customer_form(request)
+
+    @app.post("/b2b/login")
+    def customer_login(request: Request, email: str=Form(...,max_length=254), password: str=Form(...,max_length=128), csrf_token: str=Form(...)):
+        verify_csrf(request,csrf_token)
+        with db() as conn:
+            row=conn.execute("SELECT email,password_hash FROM b2b_customers WHERE email=%s",(email.strip().lower(),)).fetchone()
+        if not row or not password_ok(password,row[1]): raise HTTPException(401,"Invalid credentials")
+        request.session.clear()
+        request.session["b2b_customer"]=row[0]
+        return RedirectResponse("/b2b/account",303)
+
+    @app.get("/b2b/account")
+    def account(request: Request):
+        email=request.session.get("b2b_customer")
+        if not email: return RedirectResponse("/b2b/login",303)
+        with db() as conn:
+            rows=conn.execute("SELECT r.products,r.destination,r.terms,r.status FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash WHERE c.email=%s ORDER BY r.created_at DESC LIMIT 100",(email,)).fetchall()
+        return page("Müşteri paneli",'<a href="/b2b/rfq">Yeni teklif</a>'+''.join('<article>'+'<br>'.join(escape(str(v)) for v in row)+'</article>' for row in rows)+'<form method="post" action="/b2b/logout"><input type="hidden" name="csrf_token" value="'+csrf(request)+'"><button>Çıkış</button></form>')
+
+    @app.post("/b2b/logout")
+    def customer_logout(request: Request, csrf_token: str=Form(...)):
+        verify_csrf(request,csrf_token)
+        request.session.clear()
+        return RedirectResponse("/b2b/login",303)
