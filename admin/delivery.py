@@ -1,0 +1,181 @@
+"""Transactional mail outbox. Signed action links are generated only at send time."""
+
+import asyncio, hashlib, hmac, http.client, json, logging, os, re, secrets, time
+from fastapi import HTTPException
+from portal_i18n import TEXT
+
+
+def configured():
+    return bool(os.getenv("RESEND_API_KEY") and os.getenv("B2B_MAIL_FROM"))
+
+
+def init(conn):
+    conn.execute("""CREATE TABLE IF NOT EXISTS b2b_identity (
+      email TEXT PRIMARY KEY REFERENCES b2b_customers(email), verified INTEGER NOT NULL DEFAULT 0,
+      version INTEGER NOT NULL DEFAULT 0, lang TEXT NOT NULL DEFAULT 'tr')""")
+    conn.execute(
+        """INSERT INTO b2b_identity(email) SELECT email FROM b2b_customers WHERE TRUE ON CONFLICT(email) DO NOTHING"""
+    )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS b2b_mail (
+      mid TEXT PRIMARY KEY, email TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL,
+      lang TEXT NOT NULL, expires BIGINT NOT NULL, due BIGINT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0)"""
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS b2b_due ON b2b_mail(due)")
+    conn.execute("""CREATE TABLE IF NOT EXISTS b2b_limits (
+       fingerprint TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires BIGINT NOT NULL)""")
+
+
+def limit(db, request, scope, count, seconds=600):
+    now = int(time.time())
+    host = request.client.host if request.client else "unknown"
+    key = hashlib.sha256(f"{scope}|{host}|{now//seconds}".encode()).hexdigest()
+    with db() as conn:
+        conn.execute("DELETE FROM b2b_limits WHERE expires<=%s", (now,))
+        hits = conn.execute(
+            """INSERT INTO b2b_limits(fingerprint,hits,expires) VALUES (%s,1,%s)
+          ON CONFLICT(fingerprint) DO UPDATE SET hits=b2b_limits.hits+1 RETURNING hits""",
+            (key, now + seconds),
+        ).fetchone()[0]
+    if hits > count:
+        raise HTTPException(429, "Rate limit", headers={"Retry-After": str(seconds)})
+
+
+def digest(secret, mid):
+    return hmac.new(secret.encode(), mid.encode(), hashlib.sha256).hexdigest()
+
+
+def queue(conn, email, kind, lang, detail=""):
+    if not configured():
+        return
+    now = int(time.time())
+    action = kind in ("verify", "reset")
+    if action:
+        conn.execute("DELETE FROM b2b_mail WHERE email=%s AND kind=%s", (email, kind))
+    conn.execute(
+        """INSERT INTO b2b_mail(mid,email,kind,lang,detail,expires,due)
+       VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+        (
+            secrets.token_hex(20),
+            email,
+            kind,
+            lang,
+            detail,
+            now + (1800 if action else 86400),
+            now,
+        ),
+    )
+
+
+def notify(conn, key, state, oid=""):
+    row = conn.execute(
+        """SELECT i.email,i.lang FROM b2b_identity i JOIN b2b_customer_requests r
+       ON r.email=i.email WHERE i.verified=1 AND r.token_hash=%s""",
+        (key,),
+    ).fetchone()
+    if row:
+        queue(conn, row[0], state, row[1], oid)
+
+
+def consume(conn, secret, token, kind):
+    mid, _, mac = token.partition(".")
+    if (
+        not re.fullmatch("[a-f0-9]{40}", mid)
+        or not mac.isascii()
+        or not hmac.compare_digest(digest(secret, mid), mac)
+    ):
+        raise HTTPException(400)
+    row = conn.execute(
+        "DELETE FROM b2b_mail WHERE mid=%s AND kind=%s AND expires>%s RETURNING email",
+        (mid, kind, int(time.time())),
+    ).fetchone()
+    if not row:
+        raise HTTPException(400)
+    return row[0]
+
+
+def send(mid, email, subject, body):
+    client = http.client.HTTPSConnection("api.resend.com", timeout=8)
+    try:
+        client.request(
+            "POST",
+            "/emails",
+            json.dumps(
+                {
+                    "from": os.environ["B2B_MAIL_FROM"],
+                    "to": [email],
+                    "subject": subject,
+                    "text": body,
+                }
+            ),
+            {
+                "Authorization": "Bearer " + os.environ["RESEND_API_KEY"],
+                "Content-Type": "application/json",
+                "Idempotency-Key": mid,
+            },
+        )
+        reply = client.getresponse()
+        if reply.status not in (200, 201, 202):
+            raise RuntimeError("Mail provider refused delivery")
+    finally:
+        client.close()
+
+
+def drain(db, secret):
+    now = int(time.time())
+    with db() as conn:
+        conn.execute("DELETE FROM b2b_mail WHERE expires<=%s", (now,))
+        jobs = conn.execute(
+            """SELECT mid,email,kind,lang,detail,attempts FROM b2b_mail
+         WHERE due<=%s AND attempts<6 ORDER BY due,mid LIMIT 10""",
+            (now,),
+        ).fetchall()
+    for mid, email, kind, lang, detail, attempt in jobs:
+        with db() as conn:
+            if not conn.execute(
+                "UPDATE b2b_mail SET attempts=attempts+1,due=%s WHERE mid=%s AND due<=%s RETURNING mid",
+                (now + 30 * 2**attempt, mid, now),
+            ).fetchone():
+                continue
+        base = "https://toprak-grup-admin.onrender.com/b2b/"
+        title = TEXT[kind][lang]
+        if kind in ("verify", "reset"):
+            body = (
+                f"{title}\n{base}{kind}?lang={lang}#token={mid}.{digest(secret,mid)}\n\n"
+                + TEXT["expires"][lang]
+            )
+        else:
+            tab = "orders" if detail else "account"
+            body = f"{detail} {title}\n{base}{tab}?lang={lang}"
+        try:
+            send(mid, email, "Toprak Grup Global · " + title, body)
+        except Exception:
+            logging.warning("Mail delivery failed on attempt %s", attempt + 1)
+            continue
+        with db() as conn:
+            if kind in ("verify", "reset"):
+                conn.execute("UPDATE b2b_mail SET due=expires WHERE mid=%s", (mid,))
+            else:
+                conn.execute("DELETE FROM b2b_mail WHERE mid=%s", (mid,))
+
+
+def install_worker(app, db, secret):
+    async def run():
+        while True:
+            try:
+                await asyncio.to_thread(drain, db, secret)
+            except Exception:
+                logging.error("B2B mail worker unavailable")
+            await asyncio.sleep(8)
+
+    @app.on_event("startup")
+    async def start():
+        if configured():
+            app.state.delivery = asyncio.create_task(run())
+
+    @app.on_event("shutdown")
+    async def stop():
+        task = getattr(app.state, "delivery", None)
+        if task:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)

@@ -51,6 +51,9 @@ with sync_playwright() as pw:
             tab.screenshot(path=Path(os.environ["B2B_SCREENSHOTS"]) / (name + ".png"))
 
     p = page()
+    p.add_init_script(
+        """window.shift=0;new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(!e.hadRecentInput)window.shift+=e.value})).observe({type:"layout-shift",buffered:true})"""
+    )
     identity = secrets.token_hex(5)
     auth = dict(email=identity + "@example.com", password="browser-test-only")
     submit(p, "/b2b/register", company=identity, **auth)
@@ -66,6 +69,12 @@ with sync_playwright() as pw:
                 width,
             )
             assert p.evaluate("document.documentElement.lang") == lang
+            count = p.locator("#catalog article").count()
+            assert count == 34, count
+            assert p.locator("#catalog article img").count() == count
+            assert p.locator("#catalog details p:nth-of-type(2)").count() == count
+            p.wait_for_load_state("networkidle")
+            print(lang, width, "CLS", p.evaluate("window.shift"))
             if lang == "tr":
                 capture(p, "katalog-" + str(width))
         print("catalog", width, "ok")
@@ -75,7 +84,9 @@ with sync_playwright() as pw:
     p.click("#rfq")
     p.wait_for_selector("textarea")
     assert "27 ton" in p.input_value("textarea") and not urlsplit(p.url).fragment
-    submit(p, None, company=identity, email=auth["email"], destination="Van")
+    assert p.locator("html").get_attribute("dir") == "rtl"
+    assert p.input_value("[name=email]") == auth["email"]
+    submit(p, None, company=identity, destination="Van")
     a = page()
     submit(a, "/admin/login", username="demo", password="local-demo-pass-123")
     a.goto(api + "/admin/b2b")
@@ -90,7 +101,14 @@ with sync_playwright() as pw:
     card.locator("button").click()
     card.locator("select").select_option("delivered")
     card.locator("button").click()
-    p.goto(api + "/b2b/orders")
+    for locale in ["ar", "fa", "en", "tr"]:
+        for section in ["account", "orders"]:
+            p.goto(api + "/b2b/" + section + "?lang=" + locale)
+            assert p.locator("html").get_attribute("lang") == locale
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            if section == "orders":
+                assert "TEST-65" in p.inner_text("body")
+                capture(p, "orders-" + locale)
     body = p.inner_text("body")
     assert all(v in body for v in ["TEST-65", "Yolda", "Teslim edildi", "2027-01-19"])
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")

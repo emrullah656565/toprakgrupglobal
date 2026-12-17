@@ -7,6 +7,8 @@ class RFQTest(unittest.TestCase):
     def test_flow(self):
         with tempfile.TemporaryDirectory() as d:
             os.environ["DATABASE_URL"] = ""
+            for key in ("RESEND_API_KEY", "B2B_MAIL_FROM", "RENDER"):
+                os.environ.pop(key, None)
             os.environ["SQLITE_PATH"] = str(Path(d) / "test.db")
             os.environ["ADMIN_INITIAL_PASSWORD"] = "test-only-password-123"
             os.environ["ADMIN_USERNAME"] = "testadmin"
@@ -26,7 +28,10 @@ class RFQTest(unittest.TestCase):
                 self.assertEqual(result.headers["Access-Control-Allow-Origin"], mirror)
                 self.assertIn("Origin", result.headers["Vary"])
                 foreign = c.get(api, headers={"Origin": "https://other.example"})
-                self.assertNotEqual(foreign.headers["Access-Control-Allow-Origin"], "https://other.example")
+                self.assertNotEqual(
+                    foreign.headers["Access-Control-Allow-Origin"],
+                    "https://other.example",
+                )
                 private = c.get("/b2b/rfq", headers={"Origin": mirror})
                 self.assertNotIn("Access-Control-Allow-Origin", private.headers)
                 prefill = c.get("/b2b/rfq", params={"products": "GPPS 24 ton <script>"})

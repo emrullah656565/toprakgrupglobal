@@ -1,0 +1,65 @@
+"""Customer-facing labels in TR, EN, FA and AR. Never translate customer data."""
+
+LANGS = {"tr": "Türkçe", "en": "English", "fa": "فارسی", "ar": "العربية"}
+DATA = """account|Müşteri paneli|Customer account|پنل مشتری|حساب العميل
+orders|Siparişlerim|My orders|سفارش‌های من|طلباتي
+login|Müşteri girişi|Sign in|ورود مشتری|تسجيل الدخول
+register|Kayıt ol|Register|ثبت‌نام|إنشاء حساب
+logout|Çıkış|Sign out|خروج|تسجيل الخروج
+company|Şirket|Company|شرکت|الشركة
+email|E-posta|Email|ایمیل|البريد الإلكتروني
+password|Şifre (en az 12 karakter)|Password (12 characters minimum)|رمز عبور (حداقل ۱۲ نویسه)|كلمة المرور (12 حرفًا على الأقل)
+next|Sonraki|Next|بعدی|التالي
+prev|Önceki|Previous|قبلی|السابق
+continue|Devam et|Continue|ادامه|متابعة
+rfq|Teklif iste|Request a quote|درخواست قیمت|طلب عرض سعر
+products|Ürünler ve miktarlar|Products and quantities|کالاها و مقدار|المنتجات والكميات
+destination|Varış yeri|Destination|مقصد|الوجهة
+terms|Teslim şekli|Incoterms|شرایط تحویل|شروط التسليم
+guest|Misafirler taleplerini takip koduyla izleyebilir. Sipariş takibi için göndermeden önce giriş yapıp sepete dönün.|Guests can track a request with a code. To track orders, sign in and return to your basket before submitting.|مهمانان با کد پیگیری می‌توانند درخواست را ببینند. برای پیگیری سفارش، پیش از ارسال وارد شوید و به سبد برگردید.|يمكن للضيوف متابعة الطلب بالرمز. لتتبع الطلبات سجّل الدخول ثم عد إلى السلة قبل الإرسال.
+notice|Bilgileriniz teklif talebinizi değerlendirmek için kullanılır.|We use these details to assess your request.|از این اطلاعات برای بررسی درخواست استفاده می‌شود.|نستخدم هذه المعلومات لدراسة طلبك.
+track|Teklif takibi|Track a quote|پیگیری درخواست|متابعة عرض السعر
+code|Takip kodu|Tracking code|کد پیگیری|رمز التتبع
+save|Özel takip kodunuzu saklayın.|Keep your tracking code private.|کد پیگیری را محرمانه نگه دارید.|احتفظ برمز التتبع بسرية.
+received|Talep alındı|Request received|درخواست دریافت شد|تم استلام الطلب
+reviewing|İnceleniyor|Under review|در حال بررسی|قيد المراجعة
+quoted|Teklif hazır|Quote ready|پیشنهاد آماده است|عرض السعر جاهز
+closed|Kapandı|Closed|بسته شد|مغلق
+confirmed|Onaylandı|Confirmed|تأیید شد|تم التأكيد
+preparing|Hazırlanıyor|Preparing|در حال آماده‌سازی|قيد التجهيز
+shipped|Yolda|In transit|در راه|قيد النقل
+delivered|Teslim edildi|Delivered|تحویل داده شد|تم التسليم
+cancelled|İptal edildi|Cancelled|لغو شد|تم الإلغاء
+vehicle|Araç|Vehicle|خودرو|المركبة
+container|Konteyner|Container|کانتینر|الحاوية
+eta|Tahmini teslimat|Estimated delivery|تاریخ تحویل تخمینی|التسليم المتوقع
+refs|Belge referansları|Document references|شماره اسناد|مراجع المستندات
+history|Sipariş geçmişi|Order history|سوابق سفارش|سجل الطلب
+empty|Henüz kayıt yok.|No records yet.|هنوز موردی ثبت نشده است.|لا توجد سجلات بعد.
+forgot|Şifremi unuttum|Forgot password|رمز عبور را فراموش کردم|نسيت كلمة المرور
+reset|Şifreyi yenile|Reset password|بازنشانی رمز عبور|إعادة تعيين كلمة المرور
+verify|E-postayı doğrula|Verify email|تأیید ایمیل|تأكيد البريد الإلكتروني
+resend|Doğrulama bağlantısı gönder|Send verification link|ارسال لینک تأیید|إرسال رابط التأكيد
+sent|Uygun bir hesap varsa bağlantı e-postayla gönderilecek. Bağlantı 30 dakika geçerlidir.|If eligible, you will receive a link valid for 30 minutes.|در صورت امکان، لینک با اعتبار ۳۰ دقیقه به ایمیل شما ارسال می‌شود.|إذا كان الحساب مؤهلاً فستصلك رسالة برابط صالح لمدة 30 دقيقة.
+verified|E-posta doğrulandı.|Email verified.|ایمیل تأیید شد.|تم تأكيد البريد الإلكتروني.
+updated|Şifre güncellendi. Yeniden giriş yapın.|Password updated. Sign in again.|رمز تغییر کرد. دوباره وارد شوید.|تم تحديث كلمة المرور. سجّل الدخول مجددًا.
+pending|E-posta doğrulaması gerekiyor.|Please verify your email.|ایمیل را تأیید کنید.|يرجى تأكيد البريد الإلكتروني.
+unavailable|E-posta hizmeti şu anda kullanılamıyor.|Email is currently unavailable.|سرویس ایمیل در دسترس نیست.|خدمة البريد غير متاحة حاليًا.
+invalid|Bilgileri veya bağlantıyı kontrol edin.|Check the details or link.|اطلاعات یا لینک را بررسی کنید.|تحقق من البيانات أو الرابط.
+limited|Çok fazla deneme. Daha sonra tekrar deneyin.|Too many attempts. Try again later.|تلاش بیش از حد. بعداً امتحان کنید.|محاولات كثيرة. حاول لاحقًا.
+expires|Bu tek kullanımlık bağlantı 30 dakika geçerlidir. İstekte bulunmadıysanız mesajı yok sayın.|This one-time link expires in 30 minutes. Ignore this message if you did not request it.|این لینک یک‌بار مصرف ۳۰ دقیقه معتبر است. اگر درخواست نکردید، پیام را نادیده بگیرید.|هذا الرابط للاستخدام مرة واحدة وصالح لمدة 30 دقيقة. تجاهل الرسالة إذا لم تطلبها.
+quote|Teklif|Quote|پیشنهاد قیمت|عرض سعر
+order|Sipariş|Order|سفارش|طلب
+"""
+TEXT = {
+    k: dict(zip(LANGS, values, strict=True))
+    for k, *values in (line.split("|") for line in DATA.splitlines())
+}
+
+
+def language(request):
+    lang = request.query_params.get("lang", request.session.get("lang", "tr"))
+    if lang not in LANGS:
+        lang = "tr"
+    request.session["lang"] = lang
+    return lang

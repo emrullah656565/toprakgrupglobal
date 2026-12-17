@@ -11,4 +11,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r admin/requirements.txt httpx
-      - run: cd admin && python -m unittest -v test_b2b
+      - run: cd admin && python -m unittest -v test_b2b test_portal

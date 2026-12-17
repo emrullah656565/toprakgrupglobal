@@ -15,3 +15,8 @@ button:hover{background:#225879}
 a{color:#16527a;text-underline-offset:4px}
 :focus-visible{outline:3px solid #ad7111;outline-offset:3px}
 ol{padding-inline-start:20px}
+nav{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+nav a{display:inline-block;padding:9px 0}
+.languages{justify-content:end;font-size:.95rem}
+.languages [aria-current]{font-weight:bold;border-bottom:3px solid #b58a3e;text-decoration:none}
+article p{white-space:pre-line}

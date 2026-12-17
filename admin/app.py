@@ -6,6 +6,8 @@ import os
 import secrets
 import sqlite3
 import uuid
+import delivery
+from fastapi.exception_handlers import http_exception_handler
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -70,7 +72,12 @@ class SQLiteConnection:
 def db():
     if DATABASE_URL:
         return psycopg.connect(DATABASE_URL)
-    return SQLiteConnection(os.environ.get("SQLITE_PATH", "/tmp/toprak-admin.db"))
+    path = os.getenv("SQLITE_PATH")
+    if not path:
+        directory = os.path.join(BASE_DIR, ".local")
+        os.makedirs(directory, mode=0o700, exist_ok=True)
+        path = os.path.join(directory, "toprak-admin.db")
+    return SQLiteConnection(path)
 
 
 def password_hash(password: str, salt: Optional[bytes] = None) -> str:
@@ -93,7 +100,19 @@ def now():
 
 
 def current_user(request: Request):
-    return request.session.get("user")
+    user = request.session.get("user")
+    if not user:
+        return None
+    with db() as conn:
+        row = conn.execute("SELECT password_hash,role FROM users WHERE username=%s AND active=TRUE",(user["username"],)).fetchone()
+    if not row or not hmac.compare_digest(request.session.get("auth_tag",""), admin_tag(row[0])):
+        request.session.pop("user",None)
+        return None
+    return {"username":user["username"],"role":row[1]}
+
+
+def admin_tag(stored):
+    return hmac.new(SESSION_SECRET.encode(), stored.encode(), hashlib.sha256).hexdigest()
 
 
 def require_user(request: Request):
@@ -185,8 +204,18 @@ def startup():
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith("/b2b/"): return app.state.portal(request,"invalid",422)
     # Avoid reflecting passwords or private form contents.
     return JSONResponse({"detail": "Form bilgilerini kontrol edin."}, status_code=422)
+
+
+@app.exception_handler(HTTPException)
+async def errors(request: Request, exc: HTTPException):
+    if request.url.path.startswith("/b2b/"):
+        result=app.state.portal(request,"limited" if exc.status_code==429 else "invalid",exc.status_code)
+        result.headers.update(exc.headers or {})
+        return result
+    return await http_exception_handler(request,exc)
 
 
 @app.middleware("http")
@@ -241,11 +270,14 @@ def login_page(request: Request):
 @app.post("/admin/login", response_class=HTMLResponse)
 def login(request: Request, username: str = Form(...), password: str = Form(...), csrf_token: str = Form(...)):
     verify_csrf(request, csrf_token)
+    delivery.limit(db,request,"admin-login",20)
     with db() as conn:
         row = conn.execute("SELECT username,password_hash,role FROM users WHERE username=%s AND active=TRUE", (username,)).fetchone()
     if not row or not password_ok(password, row[1]):
         return templates.TemplateResponse(request, "login.html", {"error": "Kullanıcı adı veya şifre hatalı.", "csrf": csrf(request)}, status_code=401)
-    request.session.clear(); request.session["user"] = {"username": row[0], "role": row[2]}; csrf(request)
+    request.session.clear(); request.session["user"] = {"username": row[0], "role": row[2]}
+    request.session["auth_tag"] = admin_tag(row[1])
+    csrf(request)
     audit(row[0], "Giriş", "Yönetim paneli")
     return RedirectResponse("/admin", 303)
 
@@ -300,8 +332,10 @@ def media_page(request: Request):
 async def upload_media(request: Request, file: UploadFile, alt_text: str = Form(""), csrf_token: str = Form(...)):
     user = require_user(request); verify_csrf(request, csrf_token)
     data = await file.read(MAX_UPLOAD + 1)
-    if file.content_type not in ALLOWED_TYPES or len(data) > MAX_UPLOAD or not data:
-        raise HTTPException(400, "Yalnızca JPG, PNG, WebP, GIF veya SVG; en fazla 10 MB.")
+    signatures={"image/jpeg":(b"\xff\xd8\xff",),"image/png":(b"\x89PNG\r\n\x1a\n",),"image/gif":(b"GIF87a",b"GIF89a"),"image/webp":(b"RIFF",)}
+    if (file.content_type not in ALLOWED_TYPES or len(data)>MAX_UPLOAD or not data.startswith(signatures[file.content_type])
+        or (file.content_type=="image/webp" and data[8:12]!=b"WEBP")):
+        raise HTTPException(400, "Yalnızca JPG, PNG, WebP, veya GIF, en fazla 10 MB.")
     filename = f"{uuid.uuid4().hex}-{os.path.basename(file.filename or 'gorsel')}"
     with db() as conn:
         row = conn.execute("INSERT INTO media(filename,mime_type,alt_text,data,size) VALUES (%s,%s,%s,%s,%s) RETURNING id", (filename,file.content_type,alt_text,data,len(data))).fetchone()
@@ -324,7 +358,7 @@ def delete_media(request: Request, csrf_token: str = Form(...), media_id: int = 
 def get_media(media_id: int):
     with db() as conn: row = conn.execute("SELECT data,mime_type,filename FROM media WHERE id=%s", (media_id,)).fetchone()
     if not row: raise HTTPException(404)
-    return Response(bytes(row[0]), media_type=row[1], headers={"Cache-Control":"public, max-age=86400", "Content-Disposition":f'inline; filename="{row[2]}"'})
+    return Response(bytes(row[0]), media_type=row[1], headers={"Cache-Control":"public, max-age=86400", "Content-Disposition":f'inline; filename="media-{media_id}"'})
 
 
 @app.get("/admin/settings", response_class=HTMLResponse)
@@ -381,4 +415,4 @@ def public_content(kind: Optional[str] = None):
 
 
 from b2b import install as install_b2b
-install_b2b(app, db, csrf, verify_csrf, require_user, password_hash, password_ok)
+install_b2b(app, db, csrf, verify_csrf, require_user, password_hash, password_ok, templates, SESSION_SECRET)
