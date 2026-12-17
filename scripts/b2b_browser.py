@@ -91,6 +91,13 @@ with sync_playwright() as pw:
     submit(p, None, company=identity, destination="Van")
     a = page()
     submit(a, "/admin/login", username="demo", password="local-demo-pass-123")
+    a.goto(api + "/admin/entries?kind=product")
+    a.locator(".edit-entry").first.click()
+    assert a.input_value("#entry-modal [name=entry_id]")
+    a.locator("#entry-modal [name=body]").fill("Disposable browser technical data")
+    a.get_by_role("button", name="Kaydet ve yayınla").click()
+    a.locator(".edit-entry").first.click()
+    assert a.input_value("#entry-modal [name=body]") == "Disposable browser technical data"
     a.goto(api + "/admin/b2b")
     card = a.locator("article").filter(has_text=identity)
     card.locator("select").select_option("quoted")

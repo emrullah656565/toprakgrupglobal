@@ -16,7 +16,7 @@ jobs:
           python-version: '3.12'
       - run: pip install -r admin/requirements.txt httpx pgserver playwright
       - run: cd admin && python -m unittest -v test_b2b test_portal test_offers
-      - run: cd admin && B2B_TEMP_POSTGRES=1 python -m unittest -v test_portal
+      - run: cd admin && B2B_TEMP_POSTGRES=1 python -m unittest -v test_portal test_offers
       - run: python -m playwright install --with-deps chromium
       - name: Disposable HTTPS server and end-to-end browser
         run: |

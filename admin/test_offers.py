@@ -11,8 +11,13 @@ from fastapi.testclient import TestClient
 class OfferTests(unittest.TestCase):
     def test_offer_acceptance_and_ownership(self):
         import app, delivery
-        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {"SQLITE_PATH":d+"/database"}), patch.object(app,"DATABASE_URL",""), patch.object(app,"INITIAL_PASSWORD","offer-test-password"), patch.object(app,"INITIAL_USER","offer-admin"), patch.object(delivery,"configured",return_value=False):
-            with TestClient(app.app,base_url="https://testserver") as admin, TestClient(app.app,base_url="https://testserver") as buyer, TestClient(app.app,base_url="https://testserver") as stranger:
+        with tempfile.TemporaryDirectory() as d:
+            url = ""
+            if os.getenv("B2B_TEMP_POSTGRES") == "1":
+                import pgserver
+                pg = pgserver.get_server(d + "/pgdata")
+                url = pg.get_uri()
+            with patch.dict(os.environ, {"SQLITE_PATH":d+"/database"}), patch.object(app,"DATABASE_URL",url), patch.object(app,"INITIAL_PASSWORD","offer-test-password"), patch.object(app,"INITIAL_USER","offer-admin"), patch.object(delivery,"configured",return_value=False), TestClient(app.app,base_url="https://testserver") as admin, TestClient(app.app,base_url="https://testserver") as buyer, TestClient(app.app,base_url="https://testserver") as stranger:
                 def post(client,path,**data):
                     match=re.search(r'name="csrf_token" value="([^"]+)"',client.get(path).text)
                     token=(match or re.search(r'name="csrf_token" value="([^"]+)"',client.get("/admin/b2b").text))[1]
