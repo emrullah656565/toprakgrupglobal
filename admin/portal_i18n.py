@@ -50,6 +50,16 @@ limited|Çok fazla deneme. Daha sonra tekrar deneyin.|Too many attempts. Try aga
 expires|Bu tek kullanımlık bağlantı 30 dakika geçerlidir. İstekte bulunmadıysanız mesajı yok sayın.|This one-time link expires in 30 minutes. Ignore this message if you did not request it.|این لینک یک‌بار مصرف ۳۰ دقیقه معتبر است. اگر درخواست نکردید، پیام را نادیده بگیرید.|هذا الرابط للاستخدام مرة واحدة وصالح لمدة 30 دقيقة. تجاهل الرسالة إذا لم تطلبها.
 quote|Teklif|Quote|پیشنهاد قیمت|عرض سعر
 order|Sipariş|Order|سفارش|طلب
+amount|Teklif toplamı|Total quote|مبلغ کل پیشنهاد|إجمالي العرض
+valid_until|Geçerlilik tarihi|Valid until|اعتبار تا|صالح حتى
+notes|Ticari koşullar|Commercial terms|شرایط تجاری|الشروط التجارية
+accepted|Teklif kabul edildi|Quote accepted|پیشنهاد پذیرفته شد|تم قبول العرض
+declined|Teklif reddedildi|Quote declined|پیشنهاد رد شد|تم رفض العرض
+pending_decision|Yanıt bekleniyor|Awaiting response|در انتظار پاسخ|بانتظار الرد
+expired|Teklif süresi doldu|Quote expired|پیشنهاد منقضی شده|انتهت صلاحية العرض
+accept|Teklifi kabul et|Accept quote|پذیرش پیشنهاد|قبول العرض
+decline|Teklifi reddet|Decline quote|رد پیشنهاد|رفض العرض
+catalog|Ürün kataloğu|Product catalogue|کاتالوگ محصولات|كتالوج المنتجات
 """
 TEXT = {
     k: dict(zip(LANGS, values, strict=True))

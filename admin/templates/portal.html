@@ -3,10 +3,10 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>{{ t[title] }} · Toprak Grup Global</title>
 <link rel="stylesheet" href="/admin/static/b2b.css"></head>
-<body><header dir="ltr">TOPRAK GRUP <strong>GLOBAL</strong></header>
+<body><header><div class="header-inner"><a class="brand" dir="ltr" href="https://toprakgrupglobal.com.tr/">TOPRAK GRUP <strong>GLOBAL</strong></a><a class="catalog-link" href="https://toprakgrupglobal.com.tr/b2b.html?lang={{ lang }}">{{ t.catalog }}</a></div></header>
 <main>
 {% if title not in ('verify','reset','received') %}
-<nav class="languages" dir="ltr">{% for l,label in langs.items() %}<a lang="{{ l }}" href="?lang={{ l }}&amp;p={{ p|default(1) }}" {% if l==lang %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<nav class="languages" aria-label="Language" dir="ltr">{% for l,label in langs.items() %}<a lang="{{ l }}" href="?lang={{ l }}&amp;p={{ p|default(1) }}" {% if l==lang %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% endif %}
 <h1>{{ t[title] }}</h1>
 <nav>{% for path in (['account','orders','rfq','track'] if customer else ['login','register','rfq','track']) if path!=title %}<a href="/b2b/{{ path }}">{{ t[path] }}</a>{% endfor %}</nav>
@@ -28,14 +28,17 @@
 <button>{{ t[title] }}</button></form>
 {% if title=='login' %}<nav><a href="/b2b/forgot">{{ t.forgot }}</a><a href="/b2b/resend">{{ t.resend }}</a></nav>{% endif %}
 {% elif title=='received' %}<p>{{ t.save }}</p><p>{{ token }}</p>
-{% elif result %}<article data-status="{{ result }}">{{ t[result] }}</article>
+{% elif result %}<article data-status="{{ result }}"><strong>{{ t[result] }}</strong>{% if offer %}<dl class="offer"><dt>{{ t.amount }}</dt><dd><bdi>{{ offer[0] }} {{ offer[1] }}</bdi></dd><dt>{{ t.valid_until }}</dt><dd><bdi>{{ offer[2] }}</bdi></dd><dt>{{ t.notes }}</dt><dd>{{ offer[3] }}</dd></dl>{% endif %}</article>
 {% elif title in ('account','orders') %}
 {% if pending %}<p><a href="/b2b/resend">{{ t.resend }}</a></p>{% endif %}
 {% for row in rows %}<article>
 {% if title=='orders' %}<h2 dir="ltr">{{ row[0] }}</h2><strong>{{ t[row[2]] }}</strong><p dir="auto">{{ row[1] }}</p>
 {% for key in ['vehicle','container','eta','refs'] %}{% if row[loop.index+2] %}<p>{{ t[key] }} · <bdi>{{ row[loop.index+2] }}</bdi></p>{% endif %}{% endfor %}
 {% if history.get(row[0]) %}<h3>{{ t.history }}</h3><ol>{% for state,stamp in history[row[0]] %}<li><bdi>{{ stamp }}</bdi> · {{ t[state] }}</li>{% endfor %}</ol>{% endif %}
-{% else %}<strong>{{ t[row[3]] }}</strong><p dir="auto">{{ row[0] }}</p><bdi>{{ row[1] }} · {{ row[2] }}</bdi>{% endif %}
+{% else %}<strong>{{ t[row[3]] }}</strong><p dir="auto">{{ row[0] }}</p><bdi>{{ row[1] }} · {{ row[2] }}</bdi>
+{% if row[5] and row[3]=='quoted' %}<dl class="offer"><dt>{{ t.amount }}</dt><dd><bdi>{{ row[5] }} {{ row[6] }}</bdi></dd><dt>{{ t.valid_until }}</dt><dd><bdi>{{ row[7] }}</bdi></dd><dt>{{ t.notes }}</dt><dd>{{ row[8] }}</dd></dl>
+{% if row[9]=='pending' and row[7]>=today %}<form method="post" action="/b2b/offer/decision" class="decision">{{ hidden() }}<input type="hidden" name="key" value="{{ row[4] }}"><input type="hidden" name="revision" value="{{ row[10] }}"><button name="decision" value="accepted">{{ t.accept }}</button><button class="secondary" name="decision" value="declined">{{ t.decline }}</button></form>
+{% else %}<p>{{ t['expired' if row[9]=='pending' else row[9]] }}</p>{% endif %}{% endif %}{% endif %}
 </article>{% else %}<p>{{ t.empty }}</p>{% endfor %}
 <nav>{% if p>1 %}<a href="?p={{ p-1 }}">{{ t.prev }}</a>{% endif %}<span>{{ p }}</span>{% if more %}<a href="?p={{ p+1 }}">{{ t.next }}</a>{% endif %}</nav>
 <form method="post" action="/b2b/logout">{{ hidden() }}<button>{{ t.logout }}</button></form>

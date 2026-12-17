@@ -21,3 +21,11 @@ Yöneticiye teklif ve sipariş bildirimleri, doğrulanmış müşteriye kendi du
 - Yönetim klasöründe python -m unittest -v test_b2b test_portal ile geçici SQLite üzerinde test edin. B2B_TEMP_POSTGRES=1 python -m unittest -v test_portal komutu pgserver paketi ile yeni ve geçici PostgreSQL kullanır. Posta iletimi test sırasında taklit edilir.
 - Node veya Python bağımlılıklarına üretim sırları vermeyin. Yerel tarayıcı deneyi için scripts/b2b_local.py ve scripts/b2b_browser.py yalnızca geçici yerel ortamda kullanılmalıdır.
 - Uygulama geri alınacaksa önceki sürümlerde yeni doğrulama denetimleri bulunmadığını dikkate alın. Posta ve kimlik tablolarını silmeyin. Kalıcı veritabanı bağlantısını koruyun.
+
+## Aşama 8 — yayın adayı
+- Yönetim panelinde teklif taleplerinden toplam tutar (USD/EUR/TRY), geçerlilik tarihi ve ticari koşullar tanımlanır. Misafir müşteri özel takip koduyla teklif bilgilerini görür; giriş yapmış müşteri kendi teklifinin son sürümünü kabul veya reddeder. Yapılandırılmış teklif kabul edilmeden sipariş oluşturulamaz. Önceden kaydedilmiş ve tutar içermeyen eski taleplerin mevcut akışı korunur.
+- Teklifler özel hesap/izleme koduna bağlı; eski revizyon, başka müşteri veya tekrar kabul denemesi reddedilir. Üretimde posta ayarı yok diye doğrulama zorunluluğu kalkmaz. Özel yönetim alanları no-store/noindex ve CSP ile korunur. Yönetim API şeması kapalı, kamuya açık ayarlar izin listeli.
+- Veritabanı değişikliği yalnızca yeni b2b_offers tablosu ekler. Canlı veritabanını kullanmadan önce mevcut yedeği kontrol edin. Mevcut talepleri silmez veya yeniden yazmaz.
+- Yerel test: admin klasöründe `python -m unittest -v test_b2b test_portal test_offers`. PostgreSQL ve gerçek Chromium entegrasyonu GitHub Actions üzerinde çalışır; e-posta taşıması taklit edilir. Üretimde gerçek Gmail teslimatı ayrıca zorunludur.
+- Render: toprak-grup-global (rubber-pro deposu) ve toprak-grup-admin (toprakgrupglobal deposu) main dalına bağlıdır. Onay öncesi main'e birleştirmeyin, deploy başlatmayın. İki geliştirme dalının b2b.html dosyaları aynı olmalıdır.
+- Yayın için Gmail anahtarlarını sadece Render gizli Environment bölümüne ekleyin. Canlıya geçmeden kayıt/doğrulama/şifre sıfırlama ve teklif-sipariş bildirimi gerçek bir test posta kutusunda doğrulanmalıdır.

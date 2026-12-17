@@ -7,6 +7,8 @@ from portal_i18n import LANGS, TEXT, language
 from fastapi import Query
 import secrets
 import hashlib
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from html import escape
 from fastapi import Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -31,6 +33,10 @@ def install(
             raise HTTPException(400)
         return value
 
+    def verification_required():
+        # Never let a production mail outage disable identity verification.
+        return bool(os.getenv("RENDER")) or delivery.configured()
+
     def identity(request, conn):
         email = request.session.get("b2b_customer")
         if email:
@@ -40,7 +46,7 @@ def install(
             if (
                 not row
                 or row[0] != request.session.get("version")
-                or (delivery.configured() and not row[1])
+                or (verification_required() and not row[1])
             ):
                 request.session.clear()
                 return None
@@ -97,6 +103,12 @@ def install(
             )
 
             delivery.init(conn)
+            conn.execute("""CREATE TABLE IF NOT EXISTS b2b_offers (
+                token_hash TEXT PRIMARY KEY REFERENCES b2b_rfq(token_hash),
+                amount TEXT NOT NULL, currency TEXT NOT NULL, valid_until TEXT NOT NULL,
+                notes TEXT NOT NULL DEFAULT '', revision TEXT NOT NULL,
+                decision TEXT NOT NULL DEFAULT 'pending', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )""")
 
     delivery.install_worker(app, db, secret)
 
@@ -203,14 +215,16 @@ def install(
         csrf_token: str = Form(...),
     ):
         verify_csrf(request, csrf_token)
+        delivery.limit(db, request, "track", 60)
         with db() as conn:
             row = conn.execute(
                 "SELECT status FROM b2b_rfq WHERE token_hash=%s",
                 (hashlib.sha256(token.encode()).hexdigest(),),
             ).fetchone()
+            offer = conn.execute("SELECT amount,currency,valid_until,notes,decision FROM b2b_offers WHERE token_hash=%s", (hashlib.sha256(token.encode()).hexdigest(),)).fetchone()
         if not row:
             raise HTTPException(404, "Request not found")
-        return portal(request, "track", result=row[0])
+        return portal(request, "track", result=row[0], offer=offer if row[0]=="quoted" else None)
 
     @app.get("/admin/b2b")
     def inbox(request: Request, p: int = Query(1, ge=1, le=1000000)):
@@ -235,7 +249,8 @@ def install(
                     f'<option {"selected" if v==row[-1] else ""}>{v}</option>'
                     for v in ("received", "reviewing", "quoted", "closed")
                 )
-                + "</select><button>Güncelle</button></form></article>"
+                + "</select><button>Güncelle</button></form>"
+                + '<a href="/admin/b2b/offer?key=' + escape(row[0]) + '">Ticari teklif düzenle</a></article>'
                 for row in rows[:20]
             )
             + (f'<a href="?p={p-1}">Önceki</a> ' if p > 1 else "")
@@ -245,8 +260,8 @@ def install(
     @app.post("/admin/b2b")
     def update(
         request: Request,
-        key: str = Form(...),
-        status: str = Form(...),
+        key: str = Form(..., max_length=64),
+        status: str = Form(..., max_length=32),
         csrf_token: str = Form(...),
     ):
         require_user(request)
@@ -265,7 +280,80 @@ def install(
                 raise HTTPException(409, "Siparişe bağlı veya bulunamayan teklif")
             if previous and previous[0] != status:
                 delivery.notify(conn, key, status)
+                conn.execute("INSERT INTO audit_log(actor,action,target) VALUES (%s,%s,%s)",
+                    (require_user(request)["username"], "rfq." + status, key))
         return RedirectResponse("/admin/b2b", 303)
+
+
+    @app.get("/admin/b2b/offer")
+    def offer_form(request: Request, key: str = Query(..., max_length=64)):
+        require_user(request)
+        with db() as conn:
+            rfq = conn.execute("SELECT company,products,status FROM b2b_rfq WHERE token_hash=%s", (key,)).fetchone()
+            offer = conn.execute("SELECT amount,currency,valid_until,notes,decision FROM b2b_offers WHERE token_hash=%s", (key,)).fetchone()
+            order = conn.execute("SELECT order_id FROM b2b_orders WHERE token_hash=%s", (key,)).fetchone()
+        if not rfq:
+            raise HTTPException(404)
+        return templates.TemplateResponse(request, "offer.html", dict(rfq=rfq, offer=offer, key=key, csrf_token=csrf(request), locked=bool(order or (offer and offer[4]=="accepted"))))
+
+    @app.post("/admin/b2b/offer")
+    def save_offer(request: Request, key: str = Form(..., max_length=64), amount: str = Form(..., max_length=24),
+        currency: str = Form(...), valid_until: str = Form(..., max_length=10), notes: str = Form("", max_length=3000),
+        csrf_token: str = Form(...)):
+        user = require_user(request)
+        verify_csrf(request, csrf_token)
+        try:
+            value = Decimal(amount)
+            until = date.fromisoformat(valid_until)
+            if not value.is_finite() or not 0 < value <= Decimal("1000000000") or value.quantize(Decimal(".01")) != value or until < date.today():
+                raise ValueError
+        except (ValueError, InvalidOperation):
+            raise HTTPException(400, "Tutar veya geçerlilik tarihi hatalı")
+        if currency not in {"USD", "EUR", "TRY"} or not notes.strip():
+            raise HTTPException(400, "Para birimi hatalı")
+        with db() as conn:
+            # Lock the RFQ using a no-op write in both supported databases.
+            row = conn.execute("UPDATE b2b_rfq SET status=status WHERE token_hash=%s AND status!='closed' RETURNING token_hash", (key,)).fetchone()
+            if not row or conn.execute("SELECT order_id FROM b2b_orders WHERE token_hash=%s", (key,)).fetchone():
+                raise HTTPException(409)
+            updated = conn.execute("""INSERT INTO b2b_offers(token_hash,amount,currency,valid_until,notes,revision)
+                VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT(token_hash) DO UPDATE SET amount=EXCLUDED.amount,
+                currency=EXCLUDED.currency,valid_until=EXCLUDED.valid_until,notes=EXCLUDED.notes,
+                revision=EXCLUDED.revision,decision='pending',updated_at=NOW()
+                WHERE b2b_offers.decision!='accepted' RETURNING token_hash""",
+                (key, format(value, ".2f"), currency, until.isoformat(), notes.strip(), secrets.token_hex(16))).fetchone()
+            if not updated:
+                raise HTTPException(409)
+            conn.execute("UPDATE b2b_rfq SET status='quoted' WHERE token_hash=%s", (key,))
+            conn.execute("INSERT INTO audit_log(actor,action,target) VALUES (%s,'offer.sent',%s)", (user["username"], key))
+            delivery.notify(conn, key, "quoted")
+        return RedirectResponse("/admin/b2b", 303)
+
+    @app.post("/b2b/offer/decision")
+    def decide_offer(request: Request, key: str = Form(..., max_length=64), revision: str = Form(..., max_length=32),
+        decision: str = Form(...), csrf_token: str = Form(...)):
+        verify_csrf(request, csrf_token)
+        if decision not in {"accepted", "declined"}:
+            raise HTTPException(400)
+        with db() as conn:
+            email = identity(request, conn)
+            if not email:
+                raise HTTPException(401)
+            locked = conn.execute("""UPDATE b2b_rfq SET status=status WHERE token_hash=%s AND status='quoted'
+                AND EXISTS (SELECT 1 FROM b2b_customer_requests c WHERE c.token_hash=b2b_rfq.token_hash AND c.email=%s)
+                RETURNING token_hash""", (key,email)).fetchone()
+            if not locked:
+                raise HTTPException(409)
+            row = conn.execute("""UPDATE b2b_offers SET decision=%s,updated_at=NOW()
+                WHERE token_hash=%s AND revision=%s AND decision='pending' AND valid_until>=%s
+                AND EXISTS (SELECT 1 FROM b2b_customer_requests c WHERE c.token_hash=b2b_offers.token_hash AND c.email=%s)
+                AND EXISTS (SELECT 1 FROM b2b_rfq r WHERE r.token_hash=b2b_offers.token_hash AND r.status='quoted')
+                RETURNING token_hash""", (decision,key,revision,date.today().isoformat(),email)).fetchone()
+            if not row:
+                raise HTTPException(409)
+            conn.execute("INSERT INTO audit_log(actor,action,target) VALUES (%s,%s,%s)", (email,"offer."+decision,key))
+            delivery.notify(conn,key,decision)
+        return RedirectResponse("/b2b/account", 303)
 
     @app.get("/b2b/login")
     @app.get("/b2b/register")
@@ -382,7 +470,7 @@ def install(
             ).fetchone()
         if not password_ok(password, row[1] if row else dummy) or not row:
             raise HTTPException(401)
-        if delivery.configured() and not row[2]:
+        if verification_required() and not row[2]:
             return portal(request, "pending", 403)
         lang = language(request)
         request.session.clear()
@@ -400,12 +488,12 @@ def install(
             if not email:
                 return RedirectResponse("/b2b/login", 303)
             rows = conn.execute(
-                """SELECT r.products,r.destination,r.terms,r.status FROM b2b_rfq r
-             JOIN b2b_customer_requests c ON c.token_hash=r.token_hash WHERE c.email=%s
+                """SELECT r.products,r.destination,r.terms,r.status,r.token_hash,o.amount,o.currency,o.valid_until,o.notes,o.decision,o.revision FROM b2b_rfq r
+             JOIN b2b_customer_requests c ON c.token_hash=r.token_hash LEFT JOIN b2b_offers o ON o.token_hash=r.token_hash WHERE c.email=%s
              ORDER BY r.created_at DESC,r.token_hash LIMIT 21 OFFSET %s""",
                 (email, (p - 1) * 20),
             ).fetchall()
-        return portal(request, "account", rows=rows[:20], p=p, more=len(rows) > 20)
+        return portal(request, "account", rows=rows[:20], p=p, more=len(rows) > 20, today=date.today().isoformat())
 
     @app.post("/b2b/logout")
     def customer_logout(request: Request, csrf_token: str = Form(...)):
@@ -426,7 +514,7 @@ def install(
         require_user(request)
         with db() as conn:
             quotes = conn.execute(
-                "SELECT r.token_hash,r.company,r.products FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash LEFT JOIN b2b_orders o ON o.token_hash=r.token_hash WHERE r.status='quoted' AND o.order_id IS NULL"
+                "SELECT r.token_hash,r.company,r.products FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash LEFT JOIN b2b_orders o ON o.token_hash=r.token_hash WHERE r.status='quoted' AND o.order_id IS NULL AND NOT EXISTS (SELECT 1 FROM b2b_offers f WHERE f.token_hash=r.token_hash AND f.decision!='accepted')"
             ).fetchall()
             orders = conn.execute(
                 "SELECT o.order_id,o.status,o.vehicle,o.container,o.eta,o.document_refs,r.company,r.products,r.destination,r.terms FROM b2b_orders o JOIN b2b_rfq r ON r.token_hash=o.token_hash ORDER BY r.created_at DESC"
@@ -522,8 +610,11 @@ def install(
         verify_csrf(request, csrf_token)
         oid = "TGG-" + secrets.token_hex(10).upper()
         with db() as conn:
+            locked = conn.execute("UPDATE b2b_rfq SET status=status WHERE token_hash=%s AND status='quoted' RETURNING token_hash", (key,)).fetchone()
+            if not locked:
+                raise HTTPException(409)
             row = conn.execute(
-                "INSERT INTO b2b_orders(order_id,token_hash) SELECT %s,r.token_hash FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash WHERE r.token_hash=%s AND r.status='quoted' ON CONFLICT(token_hash) DO NOTHING RETURNING order_id",
+                "INSERT INTO b2b_orders(order_id,token_hash) SELECT %s,r.token_hash FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash WHERE r.token_hash=%s AND r.status='quoted' AND NOT EXISTS (SELECT 1 FROM b2b_offers f WHERE f.token_hash=r.token_hash AND f.decision!='accepted') ON CONFLICT(token_hash) DO NOTHING RETURNING order_id",
                 (oid, key),
             ).fetchone()
             if not row:

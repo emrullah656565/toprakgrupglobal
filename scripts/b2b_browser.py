@@ -35,7 +35,9 @@ def submit(p, path, **values):
 
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
+    b = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None, args=["--no-sandbox"])
+
+    errors = []
 
     def page():
         p = b.new_page(ignore_https_errors=True)
@@ -43,7 +45,7 @@ with sync_playwright() as pw:
         p.route("**/*", route)
         p.set_default_timeout(5000)
         p.on("console", lambda m: print(m.text[:200]) if m.type == "error" else None)
-        p.on("pageerror", lambda e: print(e))
+        p.on("pageerror", lambda e: errors.append(str(e)))
         return p
 
     def capture(tab, name):
@@ -113,5 +115,6 @@ with sync_playwright() as pw:
     assert all(v in body for v in ["TEST-65", "Yolda", "Teslim edildi", "2027-01-19"])
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
     capture(p, "teslimat")
+    assert not errors, errors
     print("order delivered ok")
     b.close()

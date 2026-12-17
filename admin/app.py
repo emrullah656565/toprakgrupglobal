@@ -30,7 +30,7 @@ PUBLIC_ORIGIN = os.environ.get("PUBLIC_ORIGIN", "https://toprakgrupglobal.com.tr
 MAX_UPLOAD = 10 * 1024 * 1024
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
-app = FastAPI(title="Toprak Grup Global Yönetim Paneli", docs_url=None, redoc_url=None)
+app = FastAPI(title="Toprak Grup Global Yönetim Paneli", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(SessionMiddleware, secret_key=SESSION_SECRET, https_only=True, same_site="lax", max_age=60 * 60 * 8)
 app.mount("/admin/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="admin-static")
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
@@ -105,7 +105,7 @@ def current_user(request: Request):
         return None
     with db() as conn:
         row = conn.execute("SELECT password_hash,role FROM users WHERE username=%s AND active=TRUE",(user["username"],)).fetchone()
-    if not row or not hmac.compare_digest(request.session.get("auth_tag",""), admin_tag(row[0])):
+    if not row or row[1] != "admin" or not hmac.compare_digest(request.session.get("auth_tag",""), admin_tag(row[0])):
         request.session.pop("user",None)
         return None
     return {"username":user["username"],"role":row[1]}
@@ -243,10 +243,12 @@ async def security_headers(request: Request, call_next):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
         response.headers["Referrer-Policy"] = "no-referrer"
-    if request.url.path.startswith(("/b2b", "/admin/b2b")):
-        response.headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    if request.url.path.startswith(("/b2b", "/admin")):
+        response.headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
     if request.url.path.startswith("/media/"):
         response.headers["Content-Security-Policy"] = "sandbox; default-src 'none'"
+    if os.getenv("RENDER"):
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     return response
 
 
@@ -265,7 +267,7 @@ def admin(request: Request):
         counts = dict(conn.execute("SELECT kind, COUNT(*) FROM entries GROUP BY kind").fetchall())
         media_count = conn.execute("SELECT COUNT(*) FROM media").fetchone()[0]
         recent = conn.execute("SELECT actor,action,target,created_at FROM audit_log ORDER BY id DESC LIMIT 8").fetchall()
-    return templates.TemplateResponse(request, "dashboard.html", {"section": "dashboard", "counts": counts, "media_count": media_count, "recent": recent, "csrf": csrf(request)})
+    return templates.TemplateResponse(request, "dashboard.html", {"section": "dashboard", "counts": counts, "media_count": media_count, "recent": recent, "mail_configured": delivery.configured(), "csrf": csrf(request)})
 
 
 @app.get("/admin/login", response_class=HTMLResponse)
@@ -274,12 +276,12 @@ def login_page(request: Request):
 
 
 @app.post("/admin/login", response_class=HTMLResponse)
-def login(request: Request, username: str = Form(...), password: str = Form(...), csrf_token: str = Form(...)):
+def login(request: Request, username: str = Form(..., max_length=128), password: str = Form(..., max_length=128), csrf_token: str = Form(...)):
     verify_csrf(request, csrf_token)
     delivery.limit(db,request,"admin-login",20)
     with db() as conn:
         row = conn.execute("SELECT username,password_hash,role FROM users WHERE username=%s AND active=TRUE", (username,)).fetchone()
-    if not row or not password_ok(password, row[1]):
+    if not row or row[2] != "admin" or not password_ok(password, row[1]):
         return templates.TemplateResponse(request, "login.html", {"error": "Kullanıcı adı veya şifre hatalı.", "csrf": csrf(request)}, status_code=401)
     request.session.clear(); request.session["user"] = {"username": row[0], "role": row[2]}
     request.session["auth_tag"] = admin_tag(row[1])
@@ -298,7 +300,7 @@ def logout(request: Request, csrf_token: str = Form(...)):
 def entries(request: Request, kind: str = "product"):
     require_user(request)
     with db() as conn:
-        rows = conn.execute("SELECT id,slug,title,summary,country,status,sort_order,updated_at,image_id FROM entries WHERE kind=%s ORDER BY sort_order,title", (kind,)).fetchall()
+        rows = conn.execute("SELECT id,slug,title,summary,country,status,sort_order,updated_at,image_id,body FROM entries WHERE kind=%s ORDER BY sort_order,title", (kind,)).fetchall()
         media = conn.execute("SELECT id,filename,alt_text FROM media ORDER BY id DESC").fetchall()
     labels = {"product":"Ürün Grupları", "activity":"Faaliyetler", "page":"Sayfalar", "legal":"Kurumsal Metinler"}
     return templates.TemplateResponse(request, "entries.html", {"section": kind, "kind": kind, "label": labels.get(kind, kind), "rows": rows, "media": media, "csrf": csrf(request)})
@@ -393,7 +395,7 @@ def security_page(request: Request):
 
 
 @app.post("/admin/security/password", response_class=HTMLResponse)
-def change_password(request: Request, current_password: str = Form(...), new_password: str = Form(...), csrf_token: str = Form(...)):
+def change_password(request: Request, current_password: str = Form(..., max_length=128), new_password: str = Form(..., max_length=128), csrf_token: str = Form(...)):
     user = require_user(request); verify_csrf(request, csrf_token)
     if len(new_password) < 12: raise HTTPException(400, "Yeni şifre en az 12 karakter olmalı.")
     with db() as conn:
@@ -413,7 +415,7 @@ def public_content(kind: Optional[str] = None):
     query += " ORDER BY kind,sort_order,title"
     with db() as conn:
         rows = conn.execute(query, params).fetchall()
-        settings = dict(conn.execute("SELECT key,value FROM settings").fetchall())
+        settings = dict(conn.execute("SELECT key,value FROM settings WHERE key IN ('company_name','phone','email','address','site_title')").fetchall())
     keys = ["id","kind","slug","title","summary","body","country","status","sort_order","image_id","metadata"]
     data = [dict(zip(keys,row)) for row in rows]
     for item in data: item["image_url"] = f"/media/{item['image_id']}" if item["image_id"] else None

@@ -1,7 +1,11 @@
-name: B2B smoke tests
+name: B2B smoke and integration tests
 on:
   push:
     branches: [b2b-platform]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -10,5 +14,27 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -r admin/requirements.txt httpx
-      - run: cd admin && python -m unittest -v test_b2b test_portal
+      - run: pip install -r admin/requirements.txt httpx pgserver playwright
+      - run: cd admin && python -m unittest -v test_b2b test_portal test_offers
+      - run: cd admin && B2B_TEMP_POSTGRES=1 python -m unittest -v test_portal
+      - run: python -m playwright install --with-deps chromium
+      - name: Disposable HTTPS server and end-to-end browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/b2b-screenshots"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/tgg.key -out /tmp/tgg.crt -days 1 -subj /CN=localhost
+          (cd admin && python ../scripts/b2b_local.py) > "$RUNNER_TEMP/b2b-local.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl -kfsS https://127.0.0.1:8443/health; then break; fi
+            sleep 1
+          done
+          curl -kfsS https://127.0.0.1:8443/health
+          B2B_SCREENSHOTS="$RUNNER_TEMP/b2b-screenshots" python scripts/b2b_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b2b-local-test-evidence
+          path: |
+            ${{ runner.temp }}/b2b-screenshots
+            ${{ runner.temp }}/b2b-local.log
