@@ -353,3 +353,7 @@ def public_content(kind: Optional[str] = None):
     data = [dict(zip(keys,row)) for row in rows]
     for item in data: item["image_url"] = f"/media/{item['image_id']}" if item["image_id"] else None
     return {"company":settings,"content":data}
+
+
+from b2b import install as install_b2b
+install_b2b(app, db, csrf, verify_csrf, require_user)
