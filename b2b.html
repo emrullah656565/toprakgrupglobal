@@ -136,8 +136,59 @@ function specification(p){
  return {src:diagram(row[0],i+1),description:['Teklif için belirtin','Specify for quotation','برای استعلام مشخص کنید','يرجى تحديد'][langs.indexOf(lang)]+' · '+row[1+langs.indexOf(lang)]}
 }
 document.querySelector('a[href$="/b2b/login"]').href=api+'/b2b/login?lang='+lang;
-function render(){catalog.replaceChildren();const q=document.getElementById('search').value.toLocaleLowerCase('tr');for(const p of products.filter(p=>(!category.value||p.category===category.value)&&[p.title,tr(p.title),p.summary,p.country].join(' ').toLocaleLowerCase('tr').includes(q))){const a=el('article');const spec=specification(p),src=p.image_url&&/^\/media\/\d+$/.test(p.image_url)?api+p.image_url:spec?.src;
+const cataloguePhotos = new Map([
+  [
+    "Çelik boru",
+    [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Seamless_Steel_Pipes.jpg/960px-Seamless_Steel_Pipes.jpg",
+      "https://commons.wikimedia.org/wiki/File%3ASeamless_Steel_Pipes.jpg",
+      "CC BY-SA 4.0",
+      "Seamless Steel Pipes"
+    ]
+  ],
+  [
+    "Çelik sac",
+    [
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Sheet_metal.JPG/960px-Sheet_metal.JPG",
+      "https://commons.wikimedia.org/wiki/File%3ASheet_metal.JPG",
+      "CC BY-SA 3.0",
+      "Jmettlen"
+    ]
+  ],
+  [
+    "Rulman",
+    [
+      "https://upload.wikimedia.org/wikipedia/commons/b/b0/Ballbearing.JPG",
+      "https://commons.wikimedia.org/wiki/File%3ABallbearing.JPG",
+      "CC BY-SA 3.0",
+      "Connor.delaney6"
+    ]
+  ],
+  [
+    "Filtre",
+    [
+      "https://upload.wikimedia.org/wikipedia/commons/2/23/Oil_filter.JPG",
+      "https://commons.wikimedia.org/wiki/File%3AOil_filter.JPG",
+      "CC BY-SA 3.0",
+      "PHGCOM"
+    ]
+  ],
+  [
+    "Dişli",
+    [
+      "https://upload.wikimedia.org/wikipedia/commons/7/78/Spur_gear.JPG",
+      "https://commons.wikimedia.org/wiki/File%3ASpur_gear.JPG",
+      "CC BY-SA 3.0",
+      "GearHeads at en.wikipedia"
+    ]
+  ]
+]);
+function render(){catalog.replaceChildren();const q=document.getElementById('search').value.toLocaleLowerCase('tr');for(const p of products.filter(p=>(!category.value||p.category===category.value)&&[p.title,tr(p.title),p.summary,p.country].join(' ').toLocaleLowerCase('tr').includes(q))){const a=el('article');const spec=specification(p);
+const uploadedPhoto=p.image_url&&/^\/media\/\d+$/.test(p.image_url)?api+p.image_url:null;
+const photo=uploadedPhoto?null:cataloguePhotos.get(p.title);
+const src=uploadedPhoto||photo?.[0]||spec?.src;
 if(src){const img=el('img');img.src=src;img.alt=tr(p.title)+(src===spec?.src?' · '+tr('Teknik çizim'):'');img.width=320;img.height=180;img.loading=catalog.children.length<4?'eager':'lazy';if(spec&&src!==spec.src)img.onerror=()=>{img.onerror=null;img.src=spec.src};a.append(img)}
+if(photo){const credit=el('a',[photo[3],photo[2]].filter(Boolean).join(' · '));credit.href=photo[1];credit.target='_blank';credit.rel='noopener noreferrer';a.append(credit);}
 const cat=el('p',p.category||'Ürün');cat.className='category-label';a.append(cat);a.append(el('h2',p.title),el('p',p.summary),el('p',p.country||'Menşe: teklif sırasında doğrulanır'));const d=el('details');d.append(el('summary','Teknik bilgi'),el('p',p.body||'Teknik özellikler ve belgeler teklif sırasında teyit edilir.'));if(spec)d.append(el('p',spec.description));a.append(d);const l=el('label','Miktar ve birim');const qty=el('input');qty.placeholder=tr('Örn. 24 ton');qty.maxLength=100;l.append(qty);const b=el('button','Teklif sepetine ekle');b.onclick=()=>{if(!qty.value.trim()){qty.focus();return}basket.set(p.id,{title:p.title,qty:qty.value.trim()});draw();status.textContent=tr('Sepete eklendi')+' · '+tr(p.title)};a.append(l,b);catalog.append(a)}status.textContent=catalog.children.length?catalog.children.length+" "+({tr:"ürün gösteriliyor",en:"products",fa:"محصول",ar:"منتجات"})[lang]:tr("Ürün bulunamadı.")}
 function draw(){try{sessionStorage.setItem('tgg-basket',JSON.stringify([...basket]))}catch{}document.getElementById("basketCount").textContent=String(basket.size);document.getElementById('mobileBasket').hidden=basket.size===0;document.getElementById('mobileBasketCount').textContent=String(basket.size);document.getElementById("rfq").disabled=basket.size===0;const list=document.getElementById('items');list.replaceChildren();for(const [id,p] of basket){const li=el('li',tr(p.title)+' — '+p.qty+' ');const b=el('button','Kaldır');b.onclick=()=>{basket.delete(id);draw()};li.append(b);list.append(li)}document.getElementById('summary').value=[...basket.values()].map(p=>tr(p.title)+(lang!=='tr'&&tr(p.title)!==p.title?' ('+p.title+')':'')+' — '+p.qty).join('\n')}
 document.getElementById('search').oninput=render;document.getElementById('copy').onclick=async()=>{const s=document.getElementById('summary');s.select();try{await navigator.clipboard.writeText(s.value);status.textContent=tr('Liste kopyalandı')}catch{status.textContent=tr('Seçili listeyi manuel kopyalayın')}};
