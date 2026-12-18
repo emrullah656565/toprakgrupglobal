@@ -136,7 +136,145 @@ function specification(p){
  return {src:diagram(row[0],i+1),description:['Teklif için belirtin','Specify for quotation','برای استعلام مشخص کنید','يرجى تحديد'][langs.indexOf(lang)]+' · '+row[1+langs.indexOf(lang)]}
 }
 document.querySelector('a[href$="/b2b/login"]').href=api+'/b2b/login?lang='+lang;
-function render(){catalog.replaceChildren();const q=document.getElementById('search').value.toLocaleLowerCase('tr');for(const p of products.filter(p=>(!category.value||p.category===category.value)&&[p.title,tr(p.title),p.summary,p.country].join(' ').toLocaleLowerCase('tr').includes(q))){const a=el('article');const spec=specification(p),src=p.image_url&&/^\/media\/\d+$/.test(p.image_url)?api+p.image_url:spec?.src;
+const suppliedPhotos = new Map([
+  [
+    "Yapı malzemeleri",
+    "images/b2b/yapi-malzemeleri.webp"
+  ],
+  [
+    "Bitüm 50/70",
+    "images/b2b/bitum-50-70.webp"
+  ],
+  [
+    "Bitüm 60/70",
+    "images/b2b/bitum-60-70.webp"
+  ],
+  [
+    "Bitüm 70/100",
+    "images/b2b/bitum-70-100.webp"
+  ],
+  [
+    "Anason",
+    "images/b2b/anason.webp"
+  ],
+  [
+    "Karaman kimyonu",
+    "images/b2b/karaman-kimyonu.webp"
+  ],
+  [
+    "Bitüm 80/100",
+    "images/b2b/bitum-80-100.webp"
+  ],
+  [
+    "Yer fıstığı",
+    "images/b2b/yer-fistigi.webp"
+  ],
+  [
+    "Rezene",
+    "images/b2b/rezene.webp"
+  ],
+  [
+    "Bakla",
+    "images/b2b/bakla.webp"
+  ],
+  [
+    "İş makinesi parçaları",
+    "images/b2b/is-makinesi-parcalari.webp"
+  ],
+  [
+    "Fasulye",
+    "images/b2b/fasulye.webp"
+  ],
+  [
+    "Filtre",
+    "images/b2b/filtre.webp"
+  ],
+  [
+    "Dişli",
+    "images/b2b/disli.webp"
+  ],
+  [
+    "Rulman",
+    "images/b2b/rulman.webp"
+  ],
+  [
+    "Hidrolik pompa",
+    "images/b2b/hidrolik-pompa.webp"
+  ],
+  [
+    "U profil",
+    "images/b2b/u-profil.webp"
+  ],
+  [
+    "Plastik hammaddeleri",
+    "images/b2b/plastik-hammaddeleri.webp"
+  ],
+  [
+    "PP",
+    "images/b2b/pp.webp"
+  ],
+  [
+    "Çelik sac",
+    "images/b2b/celik-sac.webp"
+  ],
+  [
+    "Çelik profil",
+    "images/b2b/celik-profil.webp"
+  ],
+  [
+    "Köşebent",
+    "images/b2b/kosebent.webp"
+  ],
+  [
+    "Otomotiv lastikleri",
+    "images/b2b/otomotiv-lastikleri.webp"
+  ],
+  [
+    "Çelik boru",
+    "images/b2b/celik-boru.webp"
+  ],
+  [
+    "Plastik hammaddeler",
+    "images/b2b/plastik-hammaddeler.webp"
+  ],
+  [
+    "Çelik yapı ürünleri",
+    "images/b2b/celik-yapi-urunleri.webp"
+  ],
+  [
+    "Lastik granülü",
+    "images/b2b/lastik-granulu.webp"
+  ],
+  [
+    "GPPS 1540",
+    "images/b2b/gpps-1540.webp"
+  ],
+  [
+    "Şeker",
+    "images/b2b/seker.webp"
+  ],
+  [
+    "Hurma",
+    "images/b2b/hurma.webp"
+  ],
+  [
+    "Domates",
+    "images/b2b/domates.webp"
+  ],
+  [
+    "Muz",
+    "images/b2b/muz.webp"
+  ],
+  [
+    "Karpuz",
+    "images/b2b/karpuz.webp"
+  ],
+  [
+    "Proje bazlı inşaat malzemeleri",
+    "images/b2b/yapi-malzemeleri.webp"
+  ]
+]);
+function render(){catalog.replaceChildren();const q=document.getElementById('search').value.toLocaleLowerCase('tr');for(const p of products.filter(p=>(!category.value||p.category===category.value)&&[p.title,tr(p.title),p.summary,p.country].join(' ').toLocaleLowerCase('tr').includes(q))){const a=el('article');const spec=specification(p),src=p.image_url&&/^\/media\/\d+$/.test(p.image_url)?api+p.image_url:suppliedPhotos.get(p.title)||spec?.src;
 if(src){const img=el('img');img.src=src;img.alt=tr(p.title)+(src===spec?.src?' · '+tr('Teknik çizim'):'');img.width=320;img.height=180;img.loading=catalog.children.length<4?'eager':'lazy';if(spec&&src!==spec.src)img.onerror=()=>{img.onerror=null;img.src=spec.src};a.append(img)}
 const cat=el('p',p.category||'Ürün');cat.className='category-label';a.append(cat);a.append(el('h2',p.title),el('p',p.summary),el('p',p.country||'Menşe: teklif sırasında doğrulanır'));const d=el('details');d.append(el('summary','Teknik bilgi'),el('p',p.body||'Teknik özellikler ve belgeler teklif sırasında teyit edilir.'));if(spec)d.append(el('p',spec.description));a.append(d);const l=el('label','Miktar ve birim');const qty=el('input');qty.placeholder=tr('Örn. 24 ton');qty.maxLength=100;l.append(qty);const b=el('button','Teklif sepetine ekle');b.onclick=()=>{if(!qty.value.trim()){qty.focus();return}basket.set(p.id,{title:p.title,qty:qty.value.trim()});draw();status.textContent=tr('Sepete eklendi')+' · '+tr(p.title)};a.append(l,b);catalog.append(a)}status.textContent=catalog.children.length?catalog.children.length+" "+({tr:"ürün gösteriliyor",en:"products",fa:"محصول",ar:"منتجات"})[lang]:tr("Ürün bulunamadı.")}
 function draw(){try{sessionStorage.setItem('tgg-basket',JSON.stringify([...basket]))}catch{}document.getElementById("basketCount").textContent=String(basket.size);document.getElementById('mobileBasket').hidden=basket.size===0;document.getElementById('mobileBasketCount').textContent=String(basket.size);document.getElementById("rfq").disabled=basket.size===0;const list=document.getElementById('items');list.replaceChildren();for(const [id,p] of basket){const li=el('li',tr(p.title)+' — '+p.qty+' ');const b=el('button','Kaldır');b.onclick=()=>{basket.delete(id);draw()};li.append(b);list.append(li)}document.getElementById('summary').value=[...basket.values()].map(p=>tr(p.title)+(lang!=='tr'&&tr(p.title)!==p.title?' ('+p.title+')':'')+' — '+p.qty).join('\n')}
