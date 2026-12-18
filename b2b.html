@@ -263,6 +263,46 @@ const suppliedPhotos = new Map([
   [
     "Çelik sac",
     "images/b2b/celik-sac.webp"
+  ],
+  [
+    "Çelik profil",
+    "images/b2b/celik-profil.webp"
+  ],
+  [
+    "Köşebent",
+    "images/b2b/kosebent.webp"
+  ],
+  [
+    "Otomotiv lastikleri",
+    "images/b2b/otomotiv-lastikleri.webp"
+  ],
+  [
+    "Çelik boru",
+    "images/b2b/celik-boru.webp"
+  ],
+  [
+    "Plastik hammaddeler",
+    "images/b2b/plastik-hammaddeler.webp"
+  ],
+  [
+    "Çelik yapı ürünleri",
+    "images/b2b/celik-yapi-urunleri.webp"
+  ],
+  [
+    "Lastik granülü",
+    "images/b2b/lastik-granulu.webp"
+  ],
+  [
+    "GPPS 1540",
+    "images/b2b/gpps-1540.webp"
+  ],
+  [
+    "Şeker",
+    "images/b2b/seker.webp"
+  ],
+  [
+    "Hurma",
+    "images/b2b/hurma.webp"
   ]
 ]);
 function render(){catalog.replaceChildren();const q=document.getElementById('search').value.toLocaleLowerCase('tr');for(const p of products.filter(p=>(!category.value||p.category===category.value)&&[p.title,tr(p.title),p.summary,p.country].join(' ').toLocaleLowerCase('tr').includes(q))){const a=el('article');const spec=specification(p);
