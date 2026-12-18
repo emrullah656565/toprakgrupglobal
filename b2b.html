@@ -223,12 +223,53 @@ const suppliedPhotos = new Map([
   [
     "Bakla",
     "images/b2b/bakla.webp"
+  ],
+  [
+    "İş makinesi parçaları",
+    "images/b2b/is-makinesi-parcalari.webp"
+  ],
+  [
+    "Fasulye",
+    "images/b2b/fasulye.webp"
+  ],
+  [
+    "Filtre",
+    "images/b2b/filtre.webp"
+  ],
+  [
+    "Dişli",
+    "images/b2b/disli.webp"
+  ],
+  [
+    "Rulman",
+    "images/b2b/rulman.webp"
+  ],
+  [
+    "Hidrolik pompa",
+    "images/b2b/hidrolik-pompa.webp"
+  ],
+  [
+    "U profil",
+    "images/b2b/u-profil.webp"
+  ],
+  [
+    "Plastik hammaddeleri",
+    "images/b2b/plastik-hammaddeleri.webp"
+  ],
+  [
+    "PP",
+    "images/b2b/pp.webp"
+  ],
+  [
+    "Çelik sac",
+    "images/b2b/celik-sac.webp"
   ]
 ]);
 function render(){catalog.replaceChildren();const q=document.getElementById('search').value.toLocaleLowerCase('tr');for(const p of products.filter(p=>(!category.value||p.category===category.value)&&[p.title,tr(p.title),p.summary,p.country].join(' ').toLocaleLowerCase('tr').includes(q))){const a=el('article');const spec=specification(p);
 const uploadedPhoto=p.image_url&&/^\/media\/\d+$/.test(p.image_url)?api+p.image_url:null;
-const photo=uploadedPhoto?null:cataloguePhotos.get(p.title);
-const src=uploadedPhoto||suppliedPhotos.get(p.title)||photo?.[0]||spec?.src;
+const suppliedPhoto=suppliedPhotos.get(p.title);
+const photo=uploadedPhoto||suppliedPhoto?null:cataloguePhotos.get(p.title);
+const src=uploadedPhoto||suppliedPhoto||photo?.[0]||spec?.src;
 if(src){const img=el('img');img.src=src;img.alt=tr(p.title)+(src===spec?.src?' · '+tr('Teknik çizim'):'');img.width=320;img.height=180;img.loading=catalog.children.length<4?'eager':'lazy';if(spec&&src!==spec.src)img.onerror=()=>{img.onerror=null;img.src=spec.src};a.append(img)}
 if(photo){const credit=el('a',[photo[3],photo[2]].filter(Boolean).join(' · '));credit.href=photo[1];credit.target='_blank';credit.rel='noopener noreferrer';a.append(credit);}
 const cat=el('p',p.category||'Ürün');cat.className='category-label';a.append(cat);a.append(el('h2',p.title),el('p',p.summary),el('p',p.country||'Menşe: teklif sırasında doğrulanır'));const d=el('details');d.append(el('summary','Teknik bilgi'),el('p',p.body||'Teknik özellikler ve belgeler teklif sırasında teyit edilir.'));if(spec)d.append(el('p',spec.description));a.append(d);const l=el('label','Miktar ve birim');const qty=el('input');qty.placeholder=tr('Örn. 24 ton');qty.maxLength=100;l.append(qty);const b=el('button','Teklif sepetine ekle');b.onclick=()=>{if(!qty.value.trim()){qty.focus();return}basket.set(p.id,{title:p.title,qty:qty.value.trim()});draw();status.textContent=tr('Sepete eklendi')+' · '+tr(p.title)};a.append(l,b);catalog.append(a)}status.textContent=catalog.children.length?catalog.children.length+" "+({tr:"ürün gösteriliyor",en:"products",fa:"محصول",ar:"منتجات"})[lang]:tr("Ürün bulunamadı.")}
