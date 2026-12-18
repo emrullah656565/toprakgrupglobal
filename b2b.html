@@ -303,6 +303,22 @@ const suppliedPhotos = new Map([
   [
     "Hurma",
     "images/b2b/hurma.webp"
+  ],
+  [
+    "Domates",
+    "images/b2b/domates.webp"
+  ],
+  [
+    "Muz",
+    "images/b2b/muz.webp"
+  ],
+  [
+    "Karpuz",
+    "images/b2b/karpuz.webp"
+  ],
+  [
+    "Proje bazlı inşaat malzemeleri",
+    "images/b2b/yapi-malzemeleri.webp"
   ]
 ]);
 function render(){catalog.replaceChildren();const q=document.getElementById('search').value.toLocaleLowerCase('tr');for(const p of products.filter(p=>(!category.value||p.category===category.value)&&[p.title,tr(p.title),p.summary,p.country].join(' ').toLocaleLowerCase('tr').includes(q))){const a=el('article');const spec=specification(p);
