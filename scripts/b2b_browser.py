@@ -18,6 +18,15 @@ def route(r):
     url = r.request.url
     if url.startswith(site + "/b2b.html"):
         r.fulfill(content_type="text/html; charset=utf-8", body=catalog)
+    elif url.startswith(site + "/"):
+        path = urlsplit(url).path.lstrip("/")
+        allowed = {"index.html","site.js","styles.css"} | {f"{l}/{name}" for l in ("en","fa","ar") for name in ("index.html","site.js","styles.css")}
+        local = Path(__file__).resolve().parents[1] / path
+        if path in allowed and local.is_file():
+            mime = "application/javascript" if path.endswith(".js") else "text/css" if path.endswith(".css") else "text/html"
+            r.fulfill(content_type=mime + "; charset=utf-8", body=local.read_text())
+        else:
+            r.abort()
     elif url.startswith(api + "/"):
         r.continue_()
     else:
@@ -35,7 +44,9 @@ def submit(p, path, **values):
 
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
+    b = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None, args=["--no-sandbox"])
+
+    errors = []
 
     def page():
         p = b.new_page(ignore_https_errors=True)
@@ -43,7 +54,7 @@ with sync_playwright() as pw:
         p.route("**/*", route)
         p.set_default_timeout(5000)
         p.on("console", lambda m: print(m.text[:200]) if m.type == "error" else None)
-        p.on("pageerror", lambda e: print(e))
+        p.on("pageerror", lambda e: errors.append(str(e)) if "b2b" in p.url else None)
         return p
 
     def capture(tab, name):
@@ -51,10 +62,21 @@ with sync_playwright() as pw:
             tab.screenshot(path=Path(os.environ["B2B_SCREENSHOTS"]) / (name + ".png"))
 
     p = page()
+    p.add_init_script(
+        """window.shift=0;new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(!e.hadRecentInput)window.shift+=e.value})).observe({type:"layout-shift",buffered:true})"""
+    )
     identity = secrets.token_hex(5)
     auth = dict(email=identity + "@example.com", password="browser-test-only")
     submit(p, "/b2b/register", company=identity, **auth)
     submit(p, "/b2b/login", **auth)
+    for lang in ("tr", "en", "fa", "ar"):
+        prefix = "" if lang == "tr" else lang + "/"
+        p.goto(site + "/" + prefix + "index.html")
+        assert p.locator(".hero .actions a").first.get_attribute("href").endswith("b2b.html?lang="+lang)
+        assert p.locator(".header-cta").get_attribute("href").endswith("b2b.html?lang="+lang)
+        p.locator(".hero .actions a").first.click()
+        p.wait_for_selector("#catalog article")
+        assert p.locator("html").get_attribute("lang") == lang
     for width in (1440, 375):
         p.set_viewport_size(dict(width=width, height=820))
         for lang in ("tr", "en", "fa", "ar"):
@@ -66,6 +88,12 @@ with sync_playwright() as pw:
                 width,
             )
             assert p.evaluate("document.documentElement.lang") == lang
+            count = p.locator("#catalog article").count()
+            assert count == 34, count
+            assert p.locator("#catalog article img").count() == count
+            assert p.locator("#catalog details p:nth-of-type(2)").count() == count
+            p.wait_for_load_state("networkidle")
+            print(lang, width, "CLS", p.evaluate("window.shift"))
             if lang == "tr":
                 capture(p, "katalog-" + str(width))
         print("catalog", width, "ok")
@@ -75,9 +103,18 @@ with sync_playwright() as pw:
     p.click("#rfq")
     p.wait_for_selector("textarea")
     assert "27 ton" in p.input_value("textarea") and not urlsplit(p.url).fragment
-    submit(p, None, company=identity, email=auth["email"], destination="Van")
+    assert p.locator("html").get_attribute("dir") == "rtl"
+    assert p.input_value("[name=email]") == auth["email"]
+    submit(p, None, company=identity, destination="Van")
     a = page()
     submit(a, "/admin/login", username="demo", password="local-demo-pass-123")
+    a.goto(api + "/admin/entries?kind=product")
+    a.locator(".edit-entry").first.click()
+    assert a.input_value("#entry-modal [name=entry_id]")
+    a.locator("#entry-modal [name=body]").fill("Disposable browser technical data")
+    a.get_by_role("button", name="Kaydet ve yayınla").click()
+    a.locator(".edit-entry").first.click()
+    assert a.input_value("#entry-modal [name=body]") == "Disposable browser technical data"
     a.goto(api + "/admin/b2b")
     card = a.locator("article").filter(has_text=identity)
     card.locator("select").select_option("quoted")
@@ -90,10 +127,18 @@ with sync_playwright() as pw:
     card.locator("button").click()
     card.locator("select").select_option("delivered")
     card.locator("button").click()
-    p.goto(api + "/b2b/orders")
+    for locale in ["ar", "fa", "en", "tr"]:
+        for section in ["account", "orders"]:
+            p.goto(api + "/b2b/" + section + "?lang=" + locale)
+            assert p.locator("html").get_attribute("lang") == locale
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            if section == "orders":
+                assert "TEST-65" in p.inner_text("body")
+                capture(p, "orders-" + locale)
     body = p.inner_text("body")
     assert all(v in body for v in ["TEST-65", "Yolda", "Teslim edildi", "2027-01-19"])
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
     capture(p, "teslimat")
+    assert not errors, errors
     print("order delivered ok")
     b.close()

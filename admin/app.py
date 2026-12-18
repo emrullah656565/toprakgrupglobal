@@ -6,6 +6,8 @@ import os
 import secrets
 import sqlite3
 import uuid
+import delivery
+from fastapi.exception_handlers import http_exception_handler
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -28,7 +30,7 @@ PUBLIC_ORIGIN = os.environ.get("PUBLIC_ORIGIN", "https://toprakgrupglobal.com.tr
 MAX_UPLOAD = 10 * 1024 * 1024
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
-app = FastAPI(title="Toprak Grup Global Yönetim Paneli", docs_url=None, redoc_url=None)
+app = FastAPI(title="Toprak Grup Global Yönetim Paneli", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(SessionMiddleware, secret_key=SESSION_SECRET, https_only=True, same_site="lax", max_age=60 * 60 * 8)
 app.mount("/admin/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="admin-static")
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
@@ -70,7 +72,12 @@ class SQLiteConnection:
 def db():
     if DATABASE_URL:
         return psycopg.connect(DATABASE_URL)
-    return SQLiteConnection(os.environ.get("SQLITE_PATH", "/tmp/toprak-admin.db"))
+    path = os.getenv("SQLITE_PATH")
+    if not path:
+        directory = os.path.join(BASE_DIR, ".local")
+        os.makedirs(directory, mode=0o700, exist_ok=True)
+        path = os.path.join(directory, "toprak-admin.db")
+    return SQLiteConnection(path)
 
 
 def password_hash(password: str, salt: Optional[bytes] = None) -> str:
@@ -93,7 +100,19 @@ def now():
 
 
 def current_user(request: Request):
-    return request.session.get("user")
+    user = request.session.get("user")
+    if not user:
+        return None
+    with db() as conn:
+        row = conn.execute("SELECT password_hash,role FROM users WHERE username=%s AND active=TRUE",(user["username"],)).fetchone()
+    if not row or row[1] != "admin" or not hmac.compare_digest(request.session.get("auth_tag",""), admin_tag(row[0])):
+        request.session.pop("user",None)
+        return None
+    return {"username":user["username"],"role":row[1]}
+
+
+def admin_tag(stored):
+    return hmac.new(SESSION_SECRET.encode(), stored.encode(), hashlib.sha256).hexdigest()
 
 
 def require_user(request: Request):
@@ -144,11 +163,17 @@ def init_db():
             conn.execute("INSERT INTO users(username,password_hash) VALUES (%s,%s) ON CONFLICT(username) DO NOTHING", (INITIAL_USER, password_hash(INITIAL_PASSWORD)))
         defaults = {
             "company_name": "TOPRAK GRUP GLOBAL GIDA İNŞAAT İTHALAT İHRACAT TİCARET VE SANAYİ LİMİTED ŞİRKETİ",
-            "phone": "+90 505 472 89 85", "email": "info@toprakgrupglobal.com.tr",
+            "phone": "+90 505 472 89 85", "email": delivery.MAILBOX,
             "address": "Kışla Mahallesi, 65400 Van", "site_title": "Toprak Grup Global",
         }
         for key, value in defaults.items():
             conn.execute("INSERT INTO settings(key,value) VALUES (%s,%s) ON CONFLICT(key) DO NOTHING", (key, value))
+        # Migrate only the old default once. Preserve admin edits on restart.
+        conn.execute("CREATE TABLE IF NOT EXISTS app_migrations (name TEXT PRIMARY KEY)")
+        first = conn.execute("INSERT INTO app_migrations(name) VALUES (%s) ON CONFLICT(name) DO NOTHING RETURNING name", ("contact_gmail_v1",)).fetchone()
+        if first:
+            conn.execute("UPDATE settings SET value=%s, updated_at=NOW() WHERE key='email' AND value=%s",
+                         (delivery.MAILBOX, "info@toprakgrupglobal.com.tr"))
         seed_entries = [
             ("product","muz-ticareti","Muz Ticareti","Ekvador ve Hindistan kaynaklı muz tedariki.","Ekvador · Hindistan",10),
             ("product","karpuz-ticareti","Karpuz Ticareti","Seçkin üretim bölgelerinden taze karpuz ticareti.","Uluslararası",20),
@@ -185,8 +210,18 @@ def startup():
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith("/b2b/"): return app.state.portal(request,"invalid",422)
     # Avoid reflecting passwords or private form contents.
     return JSONResponse({"detail": "Form bilgilerini kontrol edin."}, status_code=422)
+
+
+@app.exception_handler(HTTPException)
+async def errors(request: Request, exc: HTTPException):
+    if request.url.path.startswith("/b2b/"):
+        result=app.state.portal(request,"limited" if exc.status_code==429 else "invalid",exc.status_code)
+        result.headers.update(exc.headers or {})
+        return result
+    return await http_exception_handler(request,exc)
 
 
 @app.middleware("http")
@@ -208,10 +243,12 @@ async def security_headers(request: Request, call_next):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
         response.headers["Referrer-Policy"] = "no-referrer"
-    if request.url.path.startswith(("/b2b", "/admin/b2b")):
-        response.headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    if request.url.path.startswith(("/b2b", "/admin")):
+        response.headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
     if request.url.path.startswith("/media/"):
         response.headers["Content-Security-Policy"] = "sandbox; default-src 'none'"
+    if os.getenv("RENDER"):
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     return response
 
 
@@ -230,7 +267,7 @@ def admin(request: Request):
         counts = dict(conn.execute("SELECT kind, COUNT(*) FROM entries GROUP BY kind").fetchall())
         media_count = conn.execute("SELECT COUNT(*) FROM media").fetchone()[0]
         recent = conn.execute("SELECT actor,action,target,created_at FROM audit_log ORDER BY id DESC LIMIT 8").fetchall()
-    return templates.TemplateResponse(request, "dashboard.html", {"section": "dashboard", "counts": counts, "media_count": media_count, "recent": recent, "csrf": csrf(request)})
+    return templates.TemplateResponse(request, "dashboard.html", {"section": "dashboard", "counts": counts, "media_count": media_count, "recent": recent, "mail_configured": delivery.configured(), "csrf": csrf(request)})
 
 
 @app.get("/admin/login", response_class=HTMLResponse)
@@ -239,13 +276,16 @@ def login_page(request: Request):
 
 
 @app.post("/admin/login", response_class=HTMLResponse)
-def login(request: Request, username: str = Form(...), password: str = Form(...), csrf_token: str = Form(...)):
+def login(request: Request, username: str = Form(..., max_length=128), password: str = Form(..., max_length=128), csrf_token: str = Form(...)):
     verify_csrf(request, csrf_token)
+    delivery.limit(db,request,"admin-login",20)
     with db() as conn:
         row = conn.execute("SELECT username,password_hash,role FROM users WHERE username=%s AND active=TRUE", (username,)).fetchone()
-    if not row or not password_ok(password, row[1]):
+    if not row or row[2] != "admin" or not password_ok(password, row[1]):
         return templates.TemplateResponse(request, "login.html", {"error": "Kullanıcı adı veya şifre hatalı.", "csrf": csrf(request)}, status_code=401)
-    request.session.clear(); request.session["user"] = {"username": row[0], "role": row[2]}; csrf(request)
+    request.session.clear(); request.session["user"] = {"username": row[0], "role": row[2]}
+    request.session["auth_tag"] = admin_tag(row[1])
+    csrf(request)
     audit(row[0], "Giriş", "Yönetim paneli")
     return RedirectResponse("/admin", 303)
 
@@ -260,7 +300,7 @@ def logout(request: Request, csrf_token: str = Form(...)):
 def entries(request: Request, kind: str = "product"):
     require_user(request)
     with db() as conn:
-        rows = conn.execute("SELECT id,slug,title,summary,country,status,sort_order,updated_at,image_id FROM entries WHERE kind=%s ORDER BY sort_order,title", (kind,)).fetchall()
+        rows = conn.execute("SELECT id,slug,title,summary,country,status,sort_order,updated_at,image_id,body FROM entries WHERE kind=%s ORDER BY sort_order,title", (kind,)).fetchall()
         media = conn.execute("SELECT id,filename,alt_text FROM media ORDER BY id DESC").fetchall()
     labels = {"product":"Ürün Grupları", "activity":"Faaliyetler", "page":"Sayfalar", "legal":"Kurumsal Metinler"}
     return templates.TemplateResponse(request, "entries.html", {"section": kind, "kind": kind, "label": labels.get(kind, kind), "rows": rows, "media": media, "csrf": csrf(request)})
@@ -300,8 +340,10 @@ def media_page(request: Request):
 async def upload_media(request: Request, file: UploadFile, alt_text: str = Form(""), csrf_token: str = Form(...)):
     user = require_user(request); verify_csrf(request, csrf_token)
     data = await file.read(MAX_UPLOAD + 1)
-    if file.content_type not in ALLOWED_TYPES or len(data) > MAX_UPLOAD or not data:
-        raise HTTPException(400, "Yalnızca JPG, PNG, WebP, GIF veya SVG; en fazla 10 MB.")
+    signatures={"image/jpeg":(b"\xff\xd8\xff",),"image/png":(b"\x89PNG\r\n\x1a\n",),"image/gif":(b"GIF87a",b"GIF89a"),"image/webp":(b"RIFF",)}
+    if (file.content_type not in ALLOWED_TYPES or len(data)>MAX_UPLOAD or not data.startswith(signatures[file.content_type])
+        or (file.content_type=="image/webp" and data[8:12]!=b"WEBP")):
+        raise HTTPException(400, "Yalnızca JPG, PNG, WebP, veya GIF, en fazla 10 MB.")
     filename = f"{uuid.uuid4().hex}-{os.path.basename(file.filename or 'gorsel')}"
     with db() as conn:
         row = conn.execute("INSERT INTO media(filename,mime_type,alt_text,data,size) VALUES (%s,%s,%s,%s,%s) RETURNING id", (filename,file.content_type,alt_text,data,len(data))).fetchone()
@@ -324,7 +366,7 @@ def delete_media(request: Request, csrf_token: str = Form(...), media_id: int = 
 def get_media(media_id: int):
     with db() as conn: row = conn.execute("SELECT data,mime_type,filename FROM media WHERE id=%s", (media_id,)).fetchone()
     if not row: raise HTTPException(404)
-    return Response(bytes(row[0]), media_type=row[1], headers={"Cache-Control":"public, max-age=86400", "Content-Disposition":f'inline; filename="{row[2]}"'})
+    return Response(bytes(row[0]), media_type=row[1], headers={"Cache-Control":"public, max-age=86400", "Content-Disposition":f'inline; filename="media-{media_id}"'})
 
 
 @app.get("/admin/settings", response_class=HTMLResponse)
@@ -353,7 +395,7 @@ def security_page(request: Request):
 
 
 @app.post("/admin/security/password", response_class=HTMLResponse)
-def change_password(request: Request, current_password: str = Form(...), new_password: str = Form(...), csrf_token: str = Form(...)):
+def change_password(request: Request, current_password: str = Form(..., max_length=128), new_password: str = Form(..., max_length=128), csrf_token: str = Form(...)):
     user = require_user(request); verify_csrf(request, csrf_token)
     if len(new_password) < 12: raise HTTPException(400, "Yeni şifre en az 12 karakter olmalı.")
     with db() as conn:
@@ -373,7 +415,7 @@ def public_content(kind: Optional[str] = None):
     query += " ORDER BY kind,sort_order,title"
     with db() as conn:
         rows = conn.execute(query, params).fetchall()
-        settings = dict(conn.execute("SELECT key,value FROM settings").fetchall())
+        settings = dict(conn.execute("SELECT key,value FROM settings WHERE key IN ('company_name','phone','email','address','site_title')").fetchall())
     keys = ["id","kind","slug","title","summary","body","country","status","sort_order","image_id","metadata"]
     data = [dict(zip(keys,row)) for row in rows]
     for item in data: item["image_url"] = f"/media/{item['image_id']}" if item["image_id"] else None
@@ -381,4 +423,4 @@ def public_content(kind: Optional[str] = None):
 
 
 from b2b import install as install_b2b
-install_b2b(app, db, csrf, verify_csrf, require_user, password_hash, password_ok)
+install_b2b(app, db, csrf, verify_csrf, require_user, password_hash, password_ok, templates, SESSION_SECRET)

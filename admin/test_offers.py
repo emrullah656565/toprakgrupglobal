@@ -1,0 +1,70 @@
+"""Regression tests for commercial offers and production mail fail-closed behavior."""
+import os
+import re
+import tempfile
+import unittest
+from datetime import date, timedelta
+from unittest.mock import patch
+from fastapi.testclient import TestClient
+
+
+class OfferTests(unittest.TestCase):
+    def test_offer_acceptance_and_ownership(self):
+        import app, delivery
+        with tempfile.TemporaryDirectory() as d:
+            url = ""
+            if os.getenv("B2B_TEMP_POSTGRES") == "1":
+                import pgserver
+                pg = pgserver.get_server(d + "/pgdata")
+                url = pg.get_uri()
+            with patch.dict(os.environ, {"SQLITE_PATH":d+"/database"}), patch.object(app,"DATABASE_URL",url), patch.object(app,"INITIAL_PASSWORD","offer-test-password"), patch.object(app,"INITIAL_USER","offer-admin"), patch.object(delivery,"configured",return_value=False), TestClient(app.app,base_url="https://testserver") as admin, TestClient(app.app,base_url="https://testserver") as buyer, TestClient(app.app,base_url="https://testserver") as stranger:
+                def post(client,path,**data):
+                    match=re.search(r'name="csrf_token" value="([^"]+)"',client.get(path).text)
+                    token=(match or re.search(r'name="csrf_token" value="([^"]+)"',client.get("/admin/b2b").text))[1]
+                    return client.post(path,data={"csrf_token":token,**data},follow_redirects=False)
+                def signup(client,email):
+                    auth={"email":email,"password":"offer-test-password"}
+                    self.assertEqual(post(client,"/b2b/register",company="Company",**auth).status_code,303)
+                    self.assertEqual(post(client,"/b2b/login",**auth).status_code,303)
+                signup(buyer,"buyer@example.com")
+                signup(stranger,"other@example.com")
+                self.assertEqual(post(admin,"/admin/login",username="offer-admin",password="offer-test-password").status_code,303)
+                self.assertEqual(post(buyer,"/b2b/rfq",company="Buyer",email="buyer@example.com",products="GPPS 24 MT",destination="Mersin",terms="CIF").status_code,200)
+                with app.db() as conn:
+                    key=conn.execute("SELECT token_hash FROM b2b_rfq").fetchone()[0]
+                path="/admin/b2b/offer?key="+key
+                today=(date.today()+timedelta(days=7)).isoformat()
+                info={"key":key,"amount":"21000.00","currency":"USD","valid_until":today,"notes":"CIF Mersin; test terms <script>"}
+                self.assertEqual(post(admin,path,**dict(info,amount="NaN")).status_code,400)
+                self.assertEqual(post(admin,path,**info).status_code,303)
+                self.assertIn("21000.00 USD",buyer.get("/b2b/account").text)
+                self.assertIn("&lt;script&gt;",buyer.get("/b2b/account").text)
+                self.assertNotIn("21000.00 USD",stranger.get("/b2b/account").text)
+                def order():
+                    token=re.search('name="csrf_token" value="([^"]+)"',admin.get("/admin/b2b").text)[1]
+                    return admin.post("/admin/b2b/orders/create",data={"key":key,"csrf_token":token},follow_redirects=False)
+                self.assertEqual(order().status_code,409)
+                with app.db() as conn:
+                    rev=conn.execute("SELECT revision FROM b2b_offers").fetchone()[0]
+                self.assertEqual(post(admin,path,**dict(info,amount="20500.00")).status_code,303)
+                with app.db() as conn:
+                    revision=conn.execute("SELECT revision FROM b2b_offers").fetchone()[0]
+                def decide(client,revision):
+                    token=re.search('name="csrf_token" value="([^"]+)"',client.get("/b2b/rfq").text)[1]
+                    return client.post("/b2b/offer/decision",data={"key":key,"revision":revision,"decision":"accepted","csrf_token":token},follow_redirects=False)
+                self.assertEqual(decide(stranger,revision).status_code,409)
+                self.assertEqual(decide(buyer,rev).status_code,409)
+                self.assertEqual(decide(buyer,revision).status_code,303)
+                self.assertEqual(decide(buyer,revision).status_code,409)
+                self.assertEqual(post(admin,path,**info).status_code,409)
+                self.assertEqual(order().status_code,303)
+                self.assertIn("TGG-",buyer.get("/b2b/orders").text)
+                self.assertNotIn("TGG-",stranger.get("/b2b/orders").text)
+                # Simulate an outage on Render; previously unverified test accounts must lose access.
+                with patch.dict(os.environ,{"RENDER":"true"}):
+                    self.assertEqual(buyer.get("/b2b/account",follow_redirects=False).status_code,303)
+                    self.assertEqual(post(buyer,"/b2b/login",email="buyer@example.com",password="offer-test-password").status_code,403)
+                self.assertEqual(admin.get("/openapi.json").status_code,404)
+                with app.db() as conn:
+                    conn.execute("INSERT INTO settings(key,value) VALUES ('internal-test','must not leak')")
+                self.assertNotIn("internal-test",admin.get("/api/public/content").json()["company"])
