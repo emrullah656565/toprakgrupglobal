@@ -262,6 +262,7 @@ def install(
 
     @app.get("/admin/b2b")
     def inbox(request: Request, p: int = Query(1, ge=1, le=1000000), view: str = Query("active")):
+        view = "tests" if view == "tests" else "active"
         try:
             require_user(request)
         except HTTPException as exc:
