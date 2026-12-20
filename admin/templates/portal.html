@@ -22,6 +22,7 @@
 {% if title=='track' %}<label>{{ t.code }}<input name="token" maxlength="100" required dir="ltr"></label>{% endif %}
 {% if title=='rfq' %}
 <p>Ürün listenizi ve firma bilgilerinizi kontrol edin. Talebiniz ancak aşağıdaki formu gönderdiğinizde kaydedilir. Gönderimden sonra takip kodu görüntülenecektir.</p>
+<p>{% if lang=="tr" %}Ürün adı/modeli ve miktarı birlikte yazın (ör. Çelik köşebent — 24 ton). Yalnızca miktar yeterli değildir.{% elif lang=="en" %}Enter the product name/model and quantity together (e.g. steel angle — 24 tons).{% elif lang=="fa" %}نام یا مدل محصول و مقدار را با هم وارد کنید.{% else %}أدخل اسم المنتج أو الطراز والكمية معًا.{% endif %}</p>
 <label>{{ t.products }}<textarea name="products" dir="auto" maxlength="3000" required>{{ products }}</textarea></label>
 {{ field('destination') }}<label>{{ t.terms }}<select name="terms">{% for term in ['EXW','FCA','FOB','CFR','CIF','DAP'] %}<option>{{ term }}</option>{% endfor %}</select></label>
 <p>{{ t.notice }}</p><script src="/admin/static/rfq.js" defer></script>
