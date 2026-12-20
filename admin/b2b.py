@@ -175,6 +175,7 @@ def install(
             terms not in {"EXW", "FCA", "FOB", "CFR", "CIF", "DAP"}
             or "@" not in email
             or not all(x.strip() for x in (company, products, destination))
+            or re.fullmatch(r"\\s*\\d+(?:[.,]\\d+)?\\s*(?:ton|kg|adet|mt|pcs|koli)\\s*", products, re.IGNORECASE)
         ):
             raise HTTPException(400, "Invalid request")
         delivery.limit(db, request, "rfq", 35)
@@ -202,6 +203,10 @@ def install(
             delivery.notify(
                 conn, hashlib.sha256(token.encode()).hexdigest(), "received"
             )
+            # For guest requests, send a plain acknowledgment without any secret tracking code.
+            # Verified account holders already receive their existing notification above.
+            if not customer:
+                delivery.queue(conn, email, "guest_received", "tr")
         return portal(request, "received", token=token)
 
     @app.get("/b2b/track")
