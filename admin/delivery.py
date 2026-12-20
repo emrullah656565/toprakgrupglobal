@@ -80,7 +80,7 @@ def queue(conn, email, kind, lang, detail=""):
 
 def notify(conn, key, state, oid=""):
     # Never forward account action links or private RFQ tracking codes.
-    queue(conn, MAILBOX, "staff_" + state, "tr", oid)
+    queue(conn, MAILBOX, "staff_" + state, "tr", oid if oid else "rfq:" + key)
     row = conn.execute(
         """SELECT i.email,i.lang FROM b2b_identity i JOIN b2b_customer_requests r
        ON r.email=i.email WHERE i.verified=1 AND r.token_hash=%s""",
@@ -202,9 +202,34 @@ def drain(db, secret):
         staff = kind.startswith("staff_")
         title = "Talebiniz alındı" if kind == "guest_received" else TEXT[kind.removeprefix("staff_")][lang]
         if staff:
-            section = "/orders" if detail else ""
-            title = ("Sipariş" if detail else "Teklif") + " · " + title
-            body = f"{detail} {title}\nhttps://toprak-grup-admin.onrender.com/admin/b2b{section}"
+            is_rfq = detail.startswith("rfq:")
+            section = "/orders" if detail and not is_rfq else ""
+            title = ("Sipariş" if section else "Teklif") + " · " + title
+            body = f"{'' if is_rfq else detail} {title}\nhttps://toprak-grup-admin.onrender.com/admin/b2b{section}"
+            if is_rfq:
+                # Read the latest RFQ data only for the internal staff notification.
+                # The private tracking token never appears in the message.
+                with db() as conn:
+                    rfq = conn.execute(
+                        "SELECT company,email,products,destination,terms FROM b2b_rfq WHERE token_hash=%s",
+                        (detail[4:],),
+                    ).fetchone()
+                if rfq:
+                    def clean(value, limit=500):
+                        return " ".join(str(value or "—").split())[:limit]
+
+                    company, customer_email, products, destination, terms = rfq
+                    title += " · " + clean(company, 80)
+                    body = (
+                        "Toprak Grup Global — B2B teklif bildirimi\n\n"
+                        f"Durum: {TEXT[kind.removeprefix('staff_')][lang]}\n"
+                        f"Firma: {clean(company, 200)}\n"
+                        f"Müşteri e-postası: {clean(customer_email, 254)}\n"
+                        f"Ürün ve miktar: {clean(products, 3000)}\n"
+                        f"Teslimat yeri: {clean(destination, 200)}\n"
+                        f"Teslim şekli: {clean(terms, 30)}\n\n"
+                        "Teklif yönetimi: https://toprak-grup-admin.onrender.com/admin/b2b"
+                    )
         elif kind == "guest_received":
             body = ("Toprak Grup Global teklif talebiniz alınmıştır. "
                     "Talebiniz incelendikten sonra sizinle iletişime geçilecektir. "
