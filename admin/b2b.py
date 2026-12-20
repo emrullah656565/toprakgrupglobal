@@ -269,9 +269,10 @@ def install(
             if exc.status_code == 401:
                 return RedirectResponse("/admin/login", status_code=303)
             raise
-        test_rule = ("UPPER(TRIM(company)) LIKE 'TEST%' OR UPPER(TRIM(company)) LIKE 'DENEME%' "
-                     "OR LOWER(email) LIKE '%.invalid' OR LOWER(email) LIKE '%@example.com' "
-                     "OR UPPER(TRIM(products)) LIKE 'TEST%' OR UPPER(TRIM(products)) LIKE 'DENEME%'")
+        # Psycopg uses % for query placeholders: escape literal LIKE wildcards as %%.
+        test_rule = ("UPPER(TRIM(company)) LIKE 'TEST%%' OR UPPER(TRIM(company)) LIKE 'DENEME%%' "
+                     "OR LOWER(email) LIKE '%%.invalid' OR LOWER(email) LIKE '%%@example.com' "
+                     "OR UPPER(TRIM(products)) LIKE 'TEST%%' OR UPPER(TRIM(products)) LIKE 'DENEME%%'")
         where = "(" + test_rule + ")" if view == "tests" else "NOT (" + test_rule + ")"
         with db() as conn:
             rows = conn.execute(
