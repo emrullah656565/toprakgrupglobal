@@ -266,8 +266,9 @@ def admin(request: Request):
     with db() as conn:
         counts = dict(conn.execute("SELECT kind, COUNT(*) FROM entries GROUP BY kind").fetchall())
         media_count = conn.execute("SELECT COUNT(*) FROM media").fetchone()[0]
+        rfq_pending_count = conn.execute("SELECT COUNT(*) FROM b2b_rfq WHERE status IN (%s,%s)", ("received", "reviewing")).fetchone()[0]
         recent = conn.execute("SELECT actor,action,target,created_at FROM audit_log ORDER BY id DESC LIMIT 8").fetchall()
-    return templates.TemplateResponse(request, "dashboard.html", {"section": "dashboard", "counts": counts, "media_count": media_count, "recent": recent, "mail_configured": delivery.configured(), "csrf": csrf(request)})
+    return templates.TemplateResponse(request, "dashboard.html", {"section": "dashboard", "counts": counts, "media_count": media_count, "rfq_pending_count": rfq_pending_count, "recent": recent, "mail_configured": delivery.configured(), "csrf": csrf(request)})
 
 
 @app.get("/admin/login", response_class=HTMLResponse)
