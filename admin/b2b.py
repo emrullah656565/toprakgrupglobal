@@ -226,8 +226,37 @@ def install(
             raise HTTPException(404, "Request not found")
         return portal(request, "track", result=row[0], offer=offer if row[0]=="quoted" else None)
 
+    status_labels = {"received": "Talep alındı", "reviewing": "İnceleniyor", "quoted": "Teklif hazırlandı", "closed": "Kapatıldı"}
+
+    def is_test_rfq(row):
+        company, email, products = (str(row[i] or "").strip() for i in (1, 2, 3))
+        return (company.upper().startswith(("TEST", "DENEME")) or
+                email.lower().endswith((".invalid", "@example.com")) or
+                products.upper().startswith(("TEST", "DENEME")))
+
+    def rfq_card(row, request):
+        key, company, email, products, destination, terms, state = row
+        test = is_test_rfq(row)
+        fields = (("Firma", company), ("E-posta", email), ("Ürün ve miktar", products),
+                  ("Teslimat yeri", destination), ("Teslim şekli", terms))
+        details = "".join("<dt>" + escape(label) + "</dt><dd>" + escape(str(value or "—")) + "</dd>"
+                          for label, value in fields)
+        choices = "".join('<option value="' + escape(code) + '"' +
+                          (' selected' if code == state else '') + '>' + escape(label) + '</option>'
+                          for code, label in status_labels.items())
+        tag = '<p><strong style="color:#a15a00">TEST KAYDI — gerçek teklif değil</strong></p>' if test else ''
+        return ('<article style="margin:18px 0;padding:20px;border:1px solid #cad4db;border-radius:16px;background:white">' +
+                tag + '<h2 style="margin:0 0 12px">' + escape(str(company)) + '</h2>' +
+                '<dl style="display:grid;grid-template-columns:minmax(95px,35%) 1fr;gap:10px;overflow-wrap:anywhere">' + details + '</dl>' +
+                '<p><strong>Durum: ' + escape(status_labels.get(state, state)) + '</strong></p>' +
+                '<form method="post"><input type="hidden" name="csrf_token" value="' + csrf(request) +
+                '"><input type="hidden" name="key" value="' + escape(key) +
+                '"><label>Teklif durumu <select name="status">' + choices +
+                '</select></label><button>Durumu güncelle</button></form>' +
+                '<p><a href="/admin/b2b/offer?key=' + escape(key) + '">Ticari teklif düzenle</a></p></article>')
+
     @app.get("/admin/b2b")
-    def inbox(request: Request, p: int = Query(1, ge=1, le=1000000)):
+    def inbox(request: Request, p: int = Query(1, ge=1, le=1000000), view: str = Query("active")):
         try:
             require_user(request)
         except HTTPException as exc:
@@ -239,27 +268,18 @@ def install(
                 "SELECT token_hash,company,email,products,destination,terms,status FROM b2b_rfq ORDER BY created_at DESC,token_hash LIMIT 21 OFFSET %s",
                 ((p - 1) * 20,),
             ).fetchall()
+        filtered = [row for row in rows if is_test_rfq(row) == (view == "tests")]
+        active_link = '<a href="/admin/b2b?view=active">Gerçek talepler</a>'
+        tests_link = '<a href="/admin/b2b?view=tests">Test kayıtları</a>'
+        heading = 'Test kayıtları' if view == 'tests' else 'Gerçek teklif talepleri'
         return page(
             "B2B teklif talepleri",
-            '<a href="/admin">Panel</a> · <a href="/admin/b2b/orders">Sipariş ve sevkiyat</a>'
-            + "".join(
-                "<article>"
-                + "<br>".join(escape(str(v)) for v in row[1:])
-                + '<form method="post"><input type="hidden" name="csrf_token" value="'
-                + csrf(request)
-                + '"><input type="hidden" name="key" value="'
-                + escape(row[0])
-                + '"><select name="status">'
-                + "".join(
-                    f'<option {"selected" if v==row[-1] else ""}>{v}</option>'
-                    for v in ("received", "reviewing", "quoted", "closed")
-                )
-                + "</select><button>Güncelle</button></form>"
-                + '<a href="/admin/b2b/offer?key=' + escape(row[0]) + '">Ticari teklif düzenle</a></article>'
-                for row in rows[:20]
-            )
-            + (f'<a href="?p={p-1}">Önceki</a> ' if p > 1 else "")
-            + (f'<a href="?p={p+1}">Sonraki</a>' if len(rows) > 20 else ""),
+            '<nav><a href="/admin">Panel</a> · <a href="/admin/b2b/orders">Sipariş ve sevkiyat</a></nav>'
+            + '<nav style="margin:18px 0">' + active_link + ' · ' + tests_link + '</nav>'
+            + '<h2>' + heading + '</h2>'
+            + ("".join(rfq_card(row, request) for row in filtered[:20]) or '<p>Bu bölümde kayıt bulunamadı.</p>')
+            + (f'<a href="?view={view}&amp;p={p-1}">Önceki</a> ' if p > 1 else "")
+            + (f'<a href="?view={view}&amp;p={p+1}">Sonraki</a>' if len(rows) > 20 else ""),
         )
 
     @app.post("/admin/b2b")
