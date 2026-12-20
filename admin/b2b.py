@@ -228,7 +228,12 @@ def install(
 
     @app.get("/admin/b2b")
     def inbox(request: Request, p: int = Query(1, ge=1, le=1000000)):
-        require_user(request)
+        try:
+            require_user(request)
+        except HTTPException as exc:
+            if exc.status_code == 401:
+                return RedirectResponse("/admin/login", status_code=303)
+            raise
         with db() as conn:
             rows = conn.execute(
                 "SELECT token_hash,company,email,products,destination,terms,status FROM b2b_rfq ORDER BY created_at DESC,token_hash LIMIT 21 OFFSET %s",
@@ -287,7 +292,12 @@ def install(
 
     @app.get("/admin/b2b/offer")
     def offer_form(request: Request, key: str = Query(..., max_length=64)):
-        require_user(request)
+        try:
+            require_user(request)
+        except HTTPException as exc:
+            if exc.status_code == 401:
+                return RedirectResponse("/admin/login", status_code=303)
+            raise
         with db() as conn:
             rfq = conn.execute("SELECT company,products,status FROM b2b_rfq WHERE token_hash=%s", (key,)).fetchone()
             offer = conn.execute("SELECT amount,currency,valid_until,notes,decision FROM b2b_offers WHERE token_hash=%s", (key,)).fetchone()
@@ -511,7 +521,12 @@ def install(
 
     @app.get("/admin/b2b/orders")
     def admin_orders(request: Request):
-        require_user(request)
+        try:
+            require_user(request)
+        except HTTPException as exc:
+            if exc.status_code == 401:
+                return RedirectResponse("/admin/login", status_code=303)
+            raise
         with db() as conn:
             quotes = conn.execute(
                 "SELECT r.token_hash,r.company,r.products FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash LEFT JOIN b2b_orders o ON o.token_hash=r.token_hash WHERE r.status='quoted' AND o.order_id IS NULL AND NOT EXISTS (SELECT 1 FROM b2b_offers f WHERE f.token_hash=r.token_hash AND f.decision!='accepted')"
