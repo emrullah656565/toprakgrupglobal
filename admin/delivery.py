@@ -200,11 +200,17 @@ def drain(db, secret):
                 continue
         base = "https://toprak-grup-admin.onrender.com/b2b/"
         staff = kind.startswith("staff_")
-        title = TEXT[kind.removeprefix("staff_")][lang]
+        title = "Talebiniz alındı" if kind == "guest_received" else TEXT[kind.removeprefix("staff_")][lang]
         if staff:
             section = "/orders" if detail else ""
             title = ("Sipariş" if detail else "Teklif") + " · " + title
             body = f"{detail} {title}\nhttps://toprak-grup-admin.onrender.com/admin/b2b{section}"
+        elif kind == "guest_received":
+            body = ("Toprak Grup Global teklif talebiniz alınmıştır. "
+                    "Talebiniz incelendikten sonra sizinle iletişime geçilecektir. "
+                    "Gönderim sonrasında ekranda gösterilen özel takip kodunu saklayın. "
+                    "Bu mesaj fiyat teklifi veya sipariş onayı değildir.\n"
+                    "https://toprak-grup-admin.onrender.com/b2b/track")
         elif kind in ("verify", "reset"):
             body = (
                 f"{title}\n{base}{kind}?lang={lang}#token={mid}.{digest(secret,mid)}\n\n"
