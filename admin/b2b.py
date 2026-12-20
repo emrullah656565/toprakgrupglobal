@@ -175,7 +175,7 @@ def install(
             terms not in {"EXW", "FCA", "FOB", "CFR", "CIF", "DAP"}
             or "@" not in email
             or not all(x.strip() for x in (company, products, destination))
-            or re.fullmatch(r"\\s*\\d+(?:[.,]\\d+)?\\s*(?:ton|kg|adet|mt|pcs|koli)\\s*", products, re.IGNORECASE)
+            or re.fullmatch(r"\s*\d+(?:[.,]\d+)?\s*(?:ton|kg|adet|mt|pcs|koli)\s*", products, re.IGNORECASE)
         ):
             raise HTTPException(400, "Invalid request")
         delivery.limit(db, request, "rfq", 35)
