@@ -13,7 +13,11 @@ GMAIL_KEYS = ("GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN")
 
 
 def configured():
-    return all(os.getenv(key, "").strip() for key in GMAIL_KEYS)
+    return brevo_configured() or all(os.getenv(key, "").strip() for key in GMAIL_KEYS)
+
+
+def brevo_configured():
+    return bool(os.getenv("BREVO_API_KEY", "").strip() and os.getenv("BREVO_SENDER_EMAIL", "").strip())
 
 
 def init(conn):
@@ -115,7 +119,38 @@ def _post(host, path, payload, headers):
         client.close()
 
 
+def send_via_brevo(email, subject, body):
+    """HTTPS transactional mail for Render Free, which blocks outbound SMTP ports."""
+    sender = os.environ["BREVO_SENDER_EMAIL"].strip()
+    key = os.environ["BREVO_API_KEY"].strip()
+    client = http.client.HTTPSConnection("api.brevo.com", timeout=12)
+    payload = json.dumps({
+        "sender": {"name": "Toprak Grup Global", "email": sender},
+        "to": [{"email": email}],
+        "replyTo": {"email": MAILBOX},
+        "subject": subject,
+        "textContent": body,
+    }, ensure_ascii=False).encode("utf-8")
+    try:
+        client.request("POST", "/v3/smtp/email", body=payload, headers={
+            "accept": "application/json",
+            "content-type": "application/json",
+            "api-key": key,
+        })
+        response = client.getresponse()
+        raw = response.read(4096)
+        if response.status not in (200, 201, 202):
+            raise RuntimeError(f"Transactional email API returned {response.status}")
+        result = json.loads(raw)
+        if not result.get("messageId"):
+            raise RuntimeError("Transactional email API response did not contain a messageId")
+    finally:
+        client.close()
+
+
 def send(mid, email, subject, body):
+    if brevo_configured():
+        return send_via_brevo(email, subject, body)
     msg = EmailMessage(policy=SMTP)
     msg["From"] = f"Toprak Grup Global <{MAILBOX}>"
     msg["Reply-To"] = MAILBOX
