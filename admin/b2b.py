@@ -269,12 +269,17 @@ def install(
             if exc.status_code == 401:
                 return RedirectResponse("/admin/login", status_code=303)
             raise
+        test_rule = ("UPPER(TRIM(company)) LIKE 'TEST%' OR UPPER(TRIM(company)) LIKE 'DENEME%' "
+                     "OR LOWER(email) LIKE '%.invalid' OR LOWER(email) LIKE '%@example.com' "
+                     "OR UPPER(TRIM(products)) LIKE 'TEST%' OR UPPER(TRIM(products)) LIKE 'DENEME%'")
+        where = "(" + test_rule + ")" if view == "tests" else "NOT (" + test_rule + ")"
         with db() as conn:
             rows = conn.execute(
-                "SELECT token_hash,company,email,products,destination,terms,status FROM b2b_rfq ORDER BY created_at DESC,token_hash LIMIT 21 OFFSET %s",
+                "SELECT token_hash,company,email,products,destination,terms,status FROM b2b_rfq "
+                "WHERE " + where + " ORDER BY created_at DESC,token_hash LIMIT 21 OFFSET %s",
                 ((p - 1) * 20,),
             ).fetchall()
-        filtered = [row for row in rows if is_test_rfq(row) == (view == "tests")]
+        filtered = rows
         active_link = '<a href="/admin/b2b?view=active">Gerçek talepler</a>'
         tests_link = '<a href="/admin/b2b?view=tests">Test kayıtları</a>'
         heading = 'Test kayıtları' if view == 'tests' else 'Gerçek teklif talepleri'
