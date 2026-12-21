@@ -190,7 +190,9 @@ class RFQTest(unittest.TestCase):
                     ),
                 )
                 self.assertNotIn("PRIVATE-FIRST-QUOTE", c.get("/b2b/account").text)
-                self.assertEqual(c.get("/admin/b2b/orders").status_code, 401)
+                denied_orders = c.get("/admin/b2b/orders", follow_redirects=False)
+                self.assertEqual(denied_orders.status_code, 303)
+                self.assertEqual(denied_orders.headers["location"], "/admin/login")
                 self.assertNotIn("PRIVATE-FIRST-QUOTE", c.get("/b2b/orders").text)
                 c.cookies.clear()
                 c.post(
