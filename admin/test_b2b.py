@@ -44,7 +44,9 @@ class RFQTest(unittest.TestCase):
                 self.assertEqual(
                     c.get("/b2b/rfq", params={"products": "x" * 3001}).status_code, 400
                 )
-                self.assertEqual(c.get("/admin/b2b").status_code, 401)
+                denied = c.get("/admin/b2b", follow_redirects=False)
+                self.assertEqual(denied.status_code, 303)
+                self.assertEqual(denied.headers["location"], "/admin/login")
                 data = dict(
                     company="Test company",
                     email="test@example.com",
@@ -109,7 +111,7 @@ class RFQTest(unittest.TestCase):
                         csrf_token=key,
                     ),
                 )
-                inbox = c.get("/admin/b2b")
+                inbox = c.get("/admin/b2b?view=tests")
                 self.assertEqual(inbox.status_code, 200)
                 self.assertIn("Test company", inbox.text)
                 import hashlib
@@ -119,7 +121,7 @@ class RFQTest(unittest.TestCase):
                     data=dict(
                         key=hashlib.sha256(token.encode()).hexdigest(),
                         status="quoted",
-                        csrf_token=csrf("/admin/b2b"),
+                        csrf_token=csrf("/admin/b2b?view=tests"),
                     ),
                 )
                 self.assertIn(
@@ -175,7 +177,9 @@ class RFQTest(unittest.TestCase):
                     ),
                 )
                 self.assertIn("PRIVATE-FIRST-QUOTE", c.get("/b2b/account").text)
-                self.assertEqual(c.get("/admin/b2b").status_code, 401)
+                denied = c.get("/admin/b2b", follow_redirects=False)
+                self.assertEqual(denied.status_code, 303)
+                self.assertEqual(denied.headers["location"], "/admin/login")
                 c.post("/b2b/logout", data=dict(csrf_token=csrf("/b2b/account")))
                 c.post(
                     "/b2b/login",
@@ -197,7 +201,7 @@ class RFQTest(unittest.TestCase):
                         csrf_token=csrf("/b2b/rfq"),
                     ),
                 )
-                inbox = c.get("/admin/b2b").text
+                inbox = c.get("/admin/b2b?view=tests").text
                 key = re.search(
                     r'PRIVATE-FIRST-QUOTE.*?name="key" value="([a-f0-9]{64})"',
                     inbox,
@@ -205,7 +209,7 @@ class RFQTest(unittest.TestCase):
                 ).group(1)
                 c.post(
                     "/admin/b2b",
-                    data=dict(key=key, status="quoted", csrf_token=csrf("/admin/b2b")),
+                    data=dict(key=key, status="quoted", csrf_token=csrf("/admin/b2b?view=tests")),
                 )
                 k = csrf("/admin/b2b/orders")
                 self.assertEqual(

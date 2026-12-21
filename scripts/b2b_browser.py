@@ -22,7 +22,9 @@ def route(r):
         path = urlsplit(url).path.lstrip("/")
         allowed = {"index.html","site.js","styles.css"} | {f"{l}/{name}" for l in ("en","fa","ar") for name in ("index.html","site.js","styles.css")}
         local = Path(__file__).resolve().parents[1] / path
-        if path in allowed and local.is_file():
+        if path.startswith("images/b2b/") and path.endswith(".webp") and local.is_file():
+            r.fulfill(content_type="image/webp", body=local.read_bytes())
+        elif path in allowed and local.is_file():
             mime = "application/javascript" if path.endswith(".js") else "text/css" if path.endswith(".css") else "text/html"
             r.fulfill(content_type=mime + "; charset=utf-8", body=local.read_text())
         else:
@@ -93,6 +95,7 @@ with sync_playwright() as pw:
             assert p.locator("#catalog article img").count() == count
             assert p.locator("#catalog details p:nth-of-type(2)").count() == count
             p.wait_for_load_state("networkidle")
+            assert p.locator("#catalog article img").first.evaluate("(img) => img.complete && img.naturalWidth > 0")
             print(lang, width, "CLS", p.evaluate("window.shift"))
             if lang == "tr":
                 capture(p, "katalog-" + str(width))
