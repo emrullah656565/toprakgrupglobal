@@ -126,13 +126,14 @@ const criteria=[
  ['building','Proje şartnamesi, metraj, teslim programı','Project specifications, quantities, delivery schedule','مشخصات پروژه، مقادیر، برنامه تحویل','مواصفات المشروع والكميات وجدول التوريد'],
  ['steel','Kesit standardı, kalite, boy, kaplama','Section standard, grade, length, coating','استاندارد مقطع، گرید، طول، پوشش','معيار المقطع والدرجة والطول والطلاء']
 ];
-const indexByName=new Map(groups.flatMap(g=>g[1]).map((name,i)=>[normalize(name),i]));
-indexByName.set('plastik hammaddeler',7);
-indexByName.set('çelik yapı ürünleri',criteria.length-1);
+// Map specification rows by their own explicit names, not by catalogue group order.
+const criteriaNames=['Çelik boru','Çelik profil','Köşebent','U profil','Çelik sac','GPPS 1540','PP','Plastik hammaddeleri','Rulman','Hidrolik pompa','Filtre','Dişli','İş makinesi parçaları','Fasulye','Bakla','Şeker','Yer fıstığı','Muz','Karpuz','Domates','Hurma','Rezene','Anason','Karaman kimyonu','Otomotiv lastikleri','Lastik granülü','Bitüm 50/70','Bitüm 60/70','Bitüm 70/100','Bitüm 80/100','Yapı malzemeleri','Proje bazlı inşaat malzemeleri','Çelik yapı ürünleri'];
+const indexByName=new Map(criteriaNames.map((name,i)=>[normalize(name),i]));
+indexByName.set('plastik hammaddeler',indexByName.get('plastik hammaddeleri'));
 function specification(p){
  const i=indexByName.get(normalize(p.title));
  const row=criteria[i];
- if(!row)return null;
+ if(!row)return {src:null,description:['Teklif için belirtin · Ürün standardı, ölçü, miktar, menşe ve teslim şekli','Specify for quotation · Product standard, size, quantity, origin and delivery terms','برای استعلام مشخص کنید · استاندارد، اندازه، مقدار، مبدأ و شرایط تحویل','يرجى تحديد · المواصفة والأبعاد والكمية والمنشأ وشروط التسليم'][langs.indexOf(lang)]};
  return {src:diagram(row[0],i+1),description:['Teklif için belirtin','Specify for quotation','برای استعلام مشخص کنید','يرجى تحديد'][langs.indexOf(lang)]+' · '+row[1+langs.indexOf(lang)]}
 }
 document.querySelector('a[href$="/b2b/login"]').href=api+'/b2b/login?lang='+lang;
