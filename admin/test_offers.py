@@ -20,7 +20,7 @@ class OfferTests(unittest.TestCase):
             with patch.dict(os.environ, {"SQLITE_PATH":d+"/database"}), patch.object(app,"DATABASE_URL",url), patch.object(app,"INITIAL_PASSWORD","offer-test-password"), patch.object(app,"INITIAL_USER","offer-admin"), patch.object(delivery,"configured",return_value=False), TestClient(app.app,base_url="https://testserver") as admin, TestClient(app.app,base_url="https://testserver") as buyer, TestClient(app.app,base_url="https://testserver") as stranger:
                 def post(client,path,**data):
                     match=re.search(r'name="csrf_token" value="([^"]+)"',client.get(path).text)
-                    token=(match or re.search(r'name="csrf_token" value="([^"]+)"',client.get("/admin/b2b").text))[1]
+                    token=(match or re.search(r'name="csrf_token" value="([^"]+)"',client.get("/admin/b2b?view=tests").text))[1]
                     return client.post(path,data={"csrf_token":token,**data},follow_redirects=False)
                 def signup(client,email):
                     auth={"email":email,"password":"offer-test-password"}
@@ -41,7 +41,7 @@ class OfferTests(unittest.TestCase):
                 self.assertIn("&lt;script&gt;",buyer.get("/b2b/account").text)
                 self.assertNotIn("21000.00 USD",stranger.get("/b2b/account").text)
                 def order():
-                    token=re.search('name="csrf_token" value="([^"]+)"',admin.get("/admin/b2b").text)[1]
+                    token=re.search('name="csrf_token" value="([^"]+)"',admin.get("/admin/b2b?view=tests").text)[1]
                     return admin.post("/admin/b2b/orders/create",data={"key":key,"csrf_token":token},follow_redirects=False)
                 self.assertEqual(order().status_code,409)
                 with app.db() as conn:
