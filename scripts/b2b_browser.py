@@ -118,7 +118,7 @@ with sync_playwright() as pw:
     a.get_by_role("button", name="Kaydet ve yayınla").click()
     a.locator(".edit-entry").first.click()
     assert a.input_value("#entry-modal [name=body]") == "Disposable browser technical data"
-    a.goto(api + "/admin/b2b")
+    a.goto(api + "/admin/b2b?view=tests")
     card = a.locator("article").filter(has_text=identity)
     card.locator("select").select_option("quoted")
     card.locator("button").click()

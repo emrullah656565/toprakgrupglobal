@@ -89,7 +89,7 @@ class RFQTest(unittest.TestCase):
                 )
                 response = c.post("/b2b/rfq", data=dict(data, csrf_token=key))
                 self.assertEqual(response.status_code, 200)
-                token = re.search(r"<p>([A-Za-z0-9_-]{43})</p>", response.text).group(1)
+                token = re.search(r'<code dir="ltr">([A-Za-z0-9_-]{43})</code>', response.text).group(1)
                 self.assertIn(
                     "received",
                     c.post(
