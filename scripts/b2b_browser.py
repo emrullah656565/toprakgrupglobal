@@ -63,6 +63,21 @@ with sync_playwright() as pw:
         if os.getenv("B2B_SCREENSHOTS"):
             tab.screenshot(path=Path(os.environ["B2B_SCREENSHOTS"]) / (name + ".png"))
 
+    # Slow/disabled JavaScript must never hide local product photographs.
+    offline = b.new_page(java_script_enabled=False, viewport={"width": 375, "height": 820})
+    offline.route("**/*", route)
+    offline.goto(site + "/b2b.html", wait_until="load")
+    assert offline.locator("#catalog article").count() == 34
+    assert offline.locator("#catalog article img").count() == 34
+    assert offline.locator("#catalog img[loading=lazy]").count() == 32
+    assert offline.locator("#catalog img[fetchpriority=high]").count() == 1
+    assert offline.locator("#catalog img").first.evaluate("(img) => img.complete && img.naturalWidth > 0")
+    assert "34 ürün" in offline.inner_text("#status")
+    assert offline.locator("#catalog article a").count() == 34
+    assert offline.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    offline.close()
+    print("No JavaScript: 34 local product images and quote links, mobile viewport OK")
+
     p = page()
     p.add_init_script(
         """window.shift=0;new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(!e.hadRecentInput)window.shift+=e.value})).observe({type:"layout-shift",buffered:true})"""
