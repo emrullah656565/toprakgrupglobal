@@ -72,7 +72,7 @@ with sync_playwright() as pw:
             lp.goto(site + "/" + root + "lojistik-depolama.html")
             assert lp.locator("html").get_attribute("lang") == lang
             assert lp.locator(".logistics-service").count() == 6
-            assert lp.evaluate("document.documentElement.scrollWidth<=innerWidth"), (lang,width)
+            assert lp.evaluate("document.documentElement.scrollWidth<=innerWidth"), (lang,width,lp.evaluate("Array.from(document.querySelectorAll(\'*\')).filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,15).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])"))
             if width == 375:
                 lp.locator("#menu").click()
             assert lp.locator('[data-n="logistics"]').is_visible()
