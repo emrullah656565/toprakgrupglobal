@@ -765,4 +765,4 @@ def install(
         )
 
     from logistics import install as install_logistics
-    install_logistics(app, db, csrf, verify_csrf, require_user, identity, address, portal, templates)
+    install_logistics(app, db, csrf, verify_csrf, require_user, identity, address, portal, templates, record)
