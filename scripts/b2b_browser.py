@@ -160,10 +160,14 @@ with sync_playwright() as pw:
     a.get_by_role("link",name="+ Yeni CMR oluştur").click()
     for name,value in {"sender":"TEST İstanbul","consignee":"TEST Alıcı","carrier":"TEST Nakliyeci","plate":"TEST 65","cargo":"Çelik boru"}.items():
         a.locator("[name="+name+"]").fill(value)
-    a.get_by_role("button",name="Taslağı kaydet").click()
-    assert a.get_by_role("link",name="PDF indir").is_visible()
-    a.get_by_role("link",name="Yazdırılabilir taslak").click()
-    assert a.locator(".cmr-print").is_visible()
+    with a.expect_navigation() as cmr_nav:
+        a.get_by_role("button",name="Taslağı kaydet").click()
+    assert cmr_nav.value.ok, (a.url,a.locator("body").inner_text()[:500])
+    a.get_by_role("link",name="PDF indir").wait_for(state="visible")
+    with a.expect_navigation() as print_nav:
+        a.get_by_role("link",name="Yazdırılabilir taslak").click()
+    assert print_nav.value.ok
+    a.locator(".cmr-print").wait_for(state="visible")
     assert a.locator(".cmr-print").get_by_text("TEST 65").is_visible()
     assert a.evaluate("document.documentElement.scrollWidth<=innerWidth")
     capture(a,"cmr-print-mobile")
