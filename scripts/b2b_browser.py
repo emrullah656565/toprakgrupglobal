@@ -20,13 +20,13 @@ def route(r):
         r.fulfill(content_type="text/html; charset=utf-8", body=catalog)
     elif url.startswith(site + "/"):
         path = urlsplit(url).path.lstrip("/")
-        allowed = {"index.html","site.js","styles.css"} | {f"{l}/{name}" for l in ("en","fa","ar") for name in ("index.html","site.js","styles.css")}
+        allowed = {"index.html","site.js","styles.css","lojistik-depolama.html","logistics.css","logistics.js"} | {f"{l}/{name}" for l in ("en","fa","ar") for name in ("index.html","site.js","styles.css","lojistik-depolama.html")}
         local = Path(__file__).resolve().parents[1] / path
         if path.startswith("images/b2b/") and path.endswith(".webp") and local.is_file():
             r.fulfill(content_type="image/webp", body=local.read_bytes())
         elif path in allowed and local.is_file():
             mime = "application/javascript" if path.endswith(".js") else "text/css" if path.endswith(".css") else "text/html"
-            r.fulfill(content_type=mime + "; charset=utf-8", body=local.read_text())
+            r.fulfill(content_type=mime + "; charset=utf-8", body=local.read_text().replace("https://toprak-grup-admin.onrender.com", api) if path == "logistics.js" else local.read_text())
         else:
             r.abort()
     elif url.startswith(api + "/"):
@@ -62,6 +62,36 @@ with sync_playwright() as pw:
     def capture(tab, name):
         if os.getenv("B2B_SCREENSHOTS"):
             tab.screenshot(path=Path(os.environ["B2B_SCREENSHOTS"]) / (name + ".png"))
+
+    # Logistics page: locale navigation, responsive layout, freight data handed to real RFQ.
+    for lang in ("tr","en","fa","ar"):
+        root = "" if lang == "tr" else lang + "/"
+        for width in (375, 1100, 1440):
+            lp = page()
+            lp.set_viewport_size({"width":width,"height":850})
+            lp.goto(site + "/" + root + "lojistik-depolama.html")
+            assert lp.locator("html").get_attribute("lang") == lang
+            assert lp.locator(".logistics-service").count() == 6
+            assert lp.evaluate("document.documentElement.scrollWidth<=innerWidth"), (lang,width,lp.evaluate("Array.from(document.querySelectorAll(\'*\')).filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,15).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])"))
+            if width == 375:
+                lp.locator("#menu").click()
+            assert lp.locator('[data-n="logistics"]').is_visible()
+            assert lp.locator('[data-n="logistics"]').get_attribute("href") == "lojistik-depolama.html"
+            if width == 375:
+                lp.locator("#menu").click()
+                lp.locator("#origin").fill("Van")
+                lp.locator("#destination").fill("Mersin")
+                lp.locator("#cargo").fill("TEST freight")
+                lp.locator("#weight").fill("24000")
+                lp.locator("#mode").select_option(index=1)
+                with lp.expect_navigation() as nav:
+                    lp.locator("#freight-form button").click()
+                assert nav.value.ok, lp.url
+                assert "/b2b/rfq" in lp.url
+                val = lp.input_value("textarea[name=products]")
+                assert all(x in val for x in ("Van","Mersin","TEST freight","24000")), val
+            lp.close()
+    print("logistics layout and RFQ handoff ok")
 
     # Slow/disabled JavaScript must never hide local product photographs.
     offline = b.new_page(java_script_enabled=False, viewport={"width": 375, "height": 820})
