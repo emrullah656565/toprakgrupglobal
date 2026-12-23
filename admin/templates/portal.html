@@ -6,13 +6,21 @@
 <body><header><div class="header-inner"><a class="brand" dir="ltr" href="https://toprakgrupglobal.com.tr/">TOPRAK GRUP <strong>GLOBAL</strong></a><a class="catalog-link" href="https://toprakgrupglobal.com.tr/b2b.html?lang={{ lang }}">{{ t.catalog }}</a></div></header>
 <main>
 {% if title not in ('verify','reset','received') %}
-<nav class="languages" aria-label="Language" dir="ltr">{% for l,label in langs.items() %}<a lang="{{ l }}" href="?lang={{ l }}&amp;p={{ p|default(1) }}" {% if l==lang %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<nav class="languages" aria-label="Language" dir="ltr">{% for l,label in langs.items() %}<a lang="{{ l }}" href="?lang={{ l }}&amp;p={{ p|default(1) }}{% if title=='payment' %}&amp;key={{ offer[0] }}{% endif %}" {% if l==lang %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% endif %}
 <h1>{{ t[title] }}</h1>
 <nav>{% for path in (['account','orders','rfq','track'] if customer else ['login','register','rfq','track']) if path!=title %}<a href="/b2b/{{ path }}">{{ t[path] }}</a>{% endfor %}</nav>
 {% macro hidden() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endmacro %}
 {% macro field(name,type='text',limit=200,value='') %}<label>{{ t[name] }}<input name="{{ name }}" type="{{ type }}" required maxlength="{{ limit }}" value="{{ value }}" dir="auto" {% if type=='password' %}minlength="12" autocomplete="{{ 'current-password' if title in ('login','verify') else 'new-password' }}"{% endif %}{% if name=='email' and customer and title=='rfq' %}readonly{% endif %}></label>{% endmacro %}
-{% if title in ('login','register','forgot','resend','verify','reset','rfq','track') and not result %}
+{% if title=='payment' %}
+{% if mode=='sandbox' %}<p><strong>{{ t.payment_test }}</strong></p>{% endif %}
+<article><strong>{{ t.amount }}: <bdi>{{ offer[2] }} {{ offer[3] }}</bdi></strong><p>{{ t.valid_until }}: {{ offer[4] }}</p><p dir="auto">{{ offer[9] }}</p></article>
+<p>{{ t.payment_notice }} <a href="https://toprakgrupglobal.com.tr/kvkk-aydinlatma.html">KVKK</a> · <a href="https://www.iyzico.com/gizlilik-politikasi">iyzico</a></p>
+<form method="post" action="/b2b/payment/start">{{ hidden() }}<input type="hidden" name="key" value="{{ offer[0] }}">
+{% for name,label,limit in [('name','payer_name',100),('surname','payer_surname',100),('identity_number','payer_id',32),('phone','payer_phone',25),('billing_address','billing_address',500),('billing_city','billing_city',100),('billing_country','billing_country',100),('shipping_address','shipping_address',500),('shipping_city','shipping_city',100),('shipping_country','shipping_country',100)] %}
+<label>{{ t[label] }}<input name="{{ name }}" required maxlength="{{ limit }}" dir="auto" {% if name=='identity_number' %}autocomplete="off"{% elif name=='phone' %}type="tel"{% endif %}></label>{% endfor %}
+<label><input type="checkbox" name="consent" value="yes" required>{{ t.payment_consent }}</label><button>{{ t.payment }}</button></form>
+{% elif title in ('login','register','forgot','resend','verify','reset','rfq','track') and not result %}
 {% if title=='rfq' and not customer %}<p>{{ t.guest }}</p>{% endif %}
 <form method="post">{{ hidden() }}
 {% if title in ('register','rfq') %}{{ field('company') }}{% endif %}
@@ -40,7 +48,14 @@
 {% else %}<strong>{{ t[row[3]] }}</strong><p dir="auto">{{ row[0] }}</p><bdi>{{ row[1] }} · {{ row[2] }}</bdi>
 {% if row[5] and row[3]=='quoted' %}<dl class="offer"><dt>{{ t.amount }}</dt><dd><bdi>{{ row[5] }} {{ row[6] }}</bdi></dd><dt>{{ t.valid_until }}</dt><dd><bdi>{{ row[7] }}</bdi></dd><dt>{{ t.notes }}</dt><dd>{{ row[8] }}</dd></dl>
 {% if row[9]=='pending' and row[7]>=today %}<form method="post" action="/b2b/offer/decision" class="decision">{{ hidden() }}<input type="hidden" name="key" value="{{ row[4] }}"><input type="hidden" name="revision" value="{{ row[10] }}"><button name="decision" value="accepted">{{ t.accept }}</button><button class="secondary" name="decision" value="declined">{{ t.decline }}</button></form>
-{% else %}<p>{{ t['expired' if row[9]=='pending' else row[9]] }}</p>{% endif %}{% endif %}{% endif %}
+{% else %}<p>{{ t['expired' if row[9]=='pending' else row[9]] }}</p>{% endif %}{% endif %}
+{% set pay=payment_views.get(row[4]) %}{% if pay %}<section>
+{% if pay.mode=='sandbox' %}<p><strong>{{ t.payment_test }}</strong></p>{% endif %}
+{% if pay.label %}<p><strong>{{ t[pay.label] }}</strong></p>{% endif %}
+{% if pay.start %}<a href="/b2b/payment/start?key={{ row[4] }}">{{ t.payment }}</a>{% endif %}
+{% if pay.resume %}<form method="post" action="/b2b/payment/resume">{{ hidden() }}<input type="hidden" name="key" value="{{ row[4] }}"><button>{{ t.payment_resume }}</button></form>{% endif %}
+{% if pay.refresh %}<form method="post" action="/b2b/payment/refresh">{{ hidden() }}<input type="hidden" name="key" value="{{ row[4] }}"><button class="secondary">{{ t.payment_refresh }}</button></form>{% endif %}
+</section>{% endif %}{% endif %}
 </article>{% else %}<p>{{ t.empty }}</p>{% endfor %}
 <nav>{% if p>1 %}<a href="?p={{ p-1 }}">{{ t.prev }}</a>{% endif %}<span>{{ p }}</span>{% if more %}<a href="?p={{ p+1 }}">{{ t.next }}</a>{% endif %}</nav>
 <form method="post" action="/b2b/logout">{{ hidden() }}<button>{{ t.logout }}</button></form>

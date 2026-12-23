@@ -1,5 +1,7 @@
 """Regression tests for commercial offers and production mail fail-closed behavior."""
 import os
+import hashlib
+import hmac
 import re
 import tempfile
 import unittest
@@ -10,7 +12,7 @@ from fastapi.testclient import TestClient
 
 class OfferTests(unittest.TestCase):
     def test_offer_acceptance_and_ownership(self):
-        import app, delivery
+        import app, delivery, payments
         with tempfile.TemporaryDirectory() as d:
             url = ""
             if os.getenv("B2B_TEMP_POSTGRES") == "1":
@@ -57,6 +59,56 @@ class OfferTests(unittest.TestCase):
                 self.assertEqual(decide(buyer,revision).status_code,303)
                 self.assertEqual(decide(buyer,revision).status_code,409)
                 self.assertEqual(post(admin,path,**info).status_code,409)
+                # Payment tests use only a mocked iyzico connection; no money or card details.
+                self.assertNotIn("/b2b/payment/start",buyer.get("/b2b/account").text)
+                secret="test-only-payment-secret"
+                cfg=("sandbox","test-api",secret,{"USD"})
+                calls=[]
+                provider={"amount":"1.00"}
+                def sign(result,fields):
+                    result["signature"]=hmac.new(secret.encode(),":".join(payments.sig_value(k,result[k]) for k in fields).encode(),hashlib.sha256).hexdigest()
+                    return result
+                def iyz_call(settings,path,payload):
+                    calls.append(path)
+                    if path==payments.INIT:
+                        self.assertEqual(payload["price"],"20500.00")
+                        self.assertEqual(payload["currency"],"USD")
+                        self.assertEqual(payload["enabledInstallments"],[1])
+                        provider["conversation"]=payload["conversationId"]
+                        return sign({"status":"success","conversationId":provider["conversation"],"token":"sandbox-token","paymentPageUrl":"https://sandbox-cpp.iyzipay.com/test"},payments.INIT_FIELDS)
+                    return sign({"status":"success","paymentStatus":"SUCCESS","paymentId":"p-test-1","fraudStatus":1,
+                        "currency":"USD","basketId":provider["conversation"],"conversationId":provider["conversation"],
+                        "paidPrice":provider["amount"],"price":provider["amount"],"token":"sandbox-token",
+                        "itemTransactions":[{"itemId":provider["conversation"],"paymentTransactionId":"tx-test"}]},payments.RESULT_FIELDS)
+                with patch.object(payments,"config",return_value=cfg), patch.object(payments,"call",side_effect=iyz_call):
+                    self.assertIn("/b2b/payment/start",buyer.get("/b2b/account").text)
+                    self.assertNotIn("/b2b/payment/start",stranger.get("/b2b/account").text)
+                    payment_path="/b2b/payment/start?key="+key
+                    self.assertEqual(stranger.get(payment_path).status_code,404)
+                    page=buyer.get(payment_path)
+                    self.assertIn("TEST ORTAMI",page.text)
+                    csrf=re.search(r'name="csrf_token" value="([^"]+)"',page.text)[1]
+                    values={"key":key,"csrf_token":csrf,"name":"Test","surname":"Buyer","identity_number":"TEST-ID",
+                        "phone":"+905000000000","billing_address":"Test address","billing_city":"Van","billing_country":"Turkey",
+                        "shipping_address":"Test destination","shipping_city":"Mersin","shipping_country":"Turkey","consent":"yes"}
+                    result=buyer.post("/b2b/payment/start",data=values,follow_redirects=False)
+                    self.assertEqual(result.status_code,303)
+                    self.assertEqual(result.headers["location"],"https://sandbox-cpp.iyzipay.com/test")
+                    self.assertEqual(buyer.post("/b2b/payment/start",data=values,follow_redirects=False).status_code,303)
+                    self.assertEqual(calls.count(payments.INIT),1)
+                    self.assertEqual(buyer.post("/b2b/payment/webhook",json={},follow_redirects=False).status_code,400)
+                    buyer.post("/b2b/payment/callback",data={"token":"forged"},follow_redirects=False)
+                    buyer.post("/b2b/payment/callback",data={"token":"sandbox-token"},follow_redirects=False)
+                    with app.db() as conn:
+                        self.assertEqual(conn.execute("SELECT state FROM b2b_payments").fetchone()[0],"checkout")
+                    provider["amount"]="20500.00"
+                    buyer.post("/b2b/payment/callback",data={"token":"sandbox-token"},follow_redirects=False)
+                    buyer.post("/b2b/payment/callback",data={"token":"sandbox-token"},follow_redirects=False)
+                    with app.db() as conn:
+                        self.assertEqual(conn.execute("SELECT mode,state,payment_id FROM b2b_payments").fetchone(),("sandbox","paid","p-test-1"))
+                        self.assertEqual(conn.execute("SELECT count(*) FROM audit_log WHERE action='payment.sandbox.paid'").fetchone()[0],1)
+                    self.assertIn("Ödeme sağlayıcı tarafından doğrulandı",buyer.get("/b2b/account").text)
+                    self.assertIn("TEST (tahsilat yok)",admin.get(path).text)
                 self.assertEqual(order().status_code,303)
                 self.assertIn("TGG-",buyer.get("/b2b/orders").text)
                 self.assertNotIn("TGG-",stranger.get("/b2b/orders").text)
