@@ -59,3 +59,44 @@ class LogisticsTest(unittest.TestCase):
                 self.assertEqual(stranger.get(url).status_code,404)
                 self.assertEqual(stranger.get("/b2b/logistics/documents?order_id="+oid).status_code,404)
                 self.assertEqual(stranger.get("/admin/logistics/documents/"+doc).status_code,401)
+                # Shipment milestone workflow; only the owning customer sees location information.
+                from logistics_tracking import ROOT, CUSTOMER
+                import secrets
+                tracking=ROOT+"?order_id="+oid
+                customer_tracking=CUSTOMER+"?order_id="+oid
+                def milestone(kind,loc="TEST Van",event_id=None,**extra):
+                    return dict(csrf_token=token(admin,tracking),order_id=oid,event_id=event_id or secrets.token_hex(16),
+                                kind=kind,location=loc,**extra)
+                self.assertEqual(stranger.get(tracking,follow_redirects=False).status_code,303)
+                self.assertEqual(stranger.get(customer_tracking).status_code,404)
+                self.assertEqual(stranger.post(ROOT,data=milestone("loading")).status_code,401)
+                self.assertEqual(admin.post(ROOT,data=dict(milestone("loading"),csrf_token="bad")).status_code,403)
+                self.assertEqual(admin.post(ROOT,data=milestone("delivered")).status_code,409)
+                self.assertEqual(admin.post(ROOT,data=milestone("loading",eta="not-date")).status_code,400)
+                self.assertEqual(admin.post(ROOT,data=milestone("loading"),follow_redirects=False).status_code,303)
+                departure=milestone("departed",loc="TEST Van, Türkiye",eta="2027-01-15")
+                self.assertEqual(admin.post(ROOT,data=departure,follow_redirects=False).status_code,303)
+                self.assertEqual(admin.post(ROOT,data=departure,follow_redirects=False).status_code,303)
+                self.assertEqual(admin.post(ROOT,data=milestone("loading"),follow_redirects=False).status_code,409)
+                self.assertEqual(admin.post(ROOT,data=milestone("border",loc="TEST border",customer_note="<script>private</script>"),follow_redirects=False).status_code,303)
+                self.assertEqual(admin.post(ROOT,data=milestone("customs",loc="TEST customs"),follow_redirects=False).status_code,303)
+                self.assertEqual(admin.post(ROOT,data=milestone("delay",loc="TEST customs"),follow_redirects=False).status_code,303)
+                with app.db() as conn:
+                    self.assertEqual(conn.execute("SELECT status,eta FROM b2b_orders WHERE order_id=%s",(oid,)).fetchone(),("shipped","2027-01-15"))
+                    self.assertEqual(conn.execute("SELECT COUNT(*) FROM logistics_tracking_events WHERE id=%s",(departure["event_id"],)).fetchone()[0],1)
+                for lang in ("tr","en","fa","ar"):
+                    page=user.get(customer_tracking+"&lang="+lang).text
+                    self.assertIn("TEST customs",page)
+                    self.assertIn("2027-01-15",page)
+                    self.assertIn("&lt;script&gt;private&lt;/script&gt;",page)
+                    self.assertNotIn("<script>private</script>",page)
+                    self.assertIn('lang="'+lang+'"',page)
+                self.assertIn("/b2b/logistics/tracking",user.get("/b2b/orders").text)
+                self.assertEqual(admin.post(ROOT,data=milestone("delivered",loc="TEST Mersin"),follow_redirects=False).status_code,303)
+                self.assertEqual(admin.post(ROOT,data=milestone("departed"),follow_redirects=False).status_code,409)
+                self.assertEqual(admin.post(ROOT,data=milestone("note",loc="TEST Mersin"),follow_redirects=False).status_code,303)
+                with app.db() as conn:
+                    self.assertEqual(conn.execute("SELECT status FROM b2b_orders WHERE order_id=%s",(oid,)).fetchone()[0],"delivered")
+                    self.assertEqual(conn.execute("SELECT COUNT(*) FROM b2b_events WHERE order_id=%s AND status='delivered'",(oid,)).fetchone()[0],1)
+                    self.assertEqual(conn.execute("SELECT COUNT(*) FROM logistics_tracking_events WHERE order_id=%s",(oid,)).fetchone()[0],7)
+                self.assertIn("TEST Mersin",admin.get(ROOT).text)

@@ -191,7 +191,36 @@ with sync_playwright() as pw:
     assert all(v in body for v in ["TEST-65", "Yolda", "Teslim edildi", "2027-01-19"])
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
     capture(p, "teslimat")
+    # Create a disposable freight shipment and publish a manual location update.
+    freight_company="TEST tracking "+identity
+    submit(p,"/b2b/logistics?lang=tr",company=freight_company,origin="Van",destination="Mersin",cargo="Steel",weight="24000")
+    a.goto(api+"/admin/b2b?view=tests")
+    freight_card=a.locator("article").filter(has_text=freight_company)
+    freight_card.locator("select").select_option("quoted")
+    freight_card.locator("button").click()
+    a.goto(api+"/admin/b2b/orders")
+    a.locator("article").filter(has_text=freight_company).locator("button").click()
+    a.goto(api+"/admin/logistics/tracking")
+    a.get_by_role("link",name="Takibi yönet").click()
+    a.locator("select[name=kind]").select_option("departed")
+    a.locator("input[name=location]").fill("TEST Van, Türkiye")
+    a.locator("input[name=eta]").fill("2027-01-15")
+    a.get_by_role("button",name="Bildirimi kaydet").click()
+    assert "TEST Van, Türkiye" in a.inner_text("body")
+    p.goto(api+"/b2b/orders?lang=tr")
+    p.get_by_role("link",name="Sevkiyat takibi",exact=True).click()
+    track_url=p.url
+    for width in (375,1440):
+        p.set_viewport_size({"width":width,"height":850})
+        a.set_viewport_size({"width":width,"height":850})
+        assert a.evaluate("document.documentElement.scrollWidth<=innerWidth"), width
+        for locale in ("tr","en","fa","ar"):
+            p.goto(track_url.split("&lang=")[0]+"&lang="+locale)
+            assert "TEST Van, Türkiye" in p.inner_text("body")
+            assert "2027-01-15" in p.inner_text("body")
+            assert p.locator("html").get_attribute("lang")==locale
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,locale)
     assert not errors, errors
-    print("order delivered ok")
+    print("order delivered and manual shipment tracking ok")
     b.close()
 

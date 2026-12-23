@@ -24,7 +24,7 @@ MODE_LABELS = {
     "ar": ["شاحنة كاملة","شحن بري جزئي","حاوية كاملة","حاوية جزئية","سلسلة باردة","تخزين","أخرى"],
 }
 
-def install(app, db, csrf, verify_csrf, require_user, identity, address, portal, templates):
+def install(app, db, csrf, verify_csrf, require_user, identity, address, portal, templates, record):
     @app.on_event("startup")
     def init():
         with db() as conn:
@@ -188,3 +188,6 @@ def install(app, db, csrf, verify_csrf, require_user, identity, address, portal,
 
     from logistics_ops import install as install_operations
     install_operations(app, db, csrf, verify_csrf, require_user, templates)
+
+    from logistics_tracking import install as install_tracking
+    install_tracking(app, db, csrf, verify_csrf, require_user, identity, record, templates)
