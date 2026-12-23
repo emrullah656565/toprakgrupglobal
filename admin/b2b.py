@@ -578,7 +578,7 @@ def install(
             + escape(csrf(request))
             + '">'
         )
-        body = '<a href="/admin/b2b">Tekliflere dön</a><h2>Onaylanmış tekliflerden sipariş oluştur</h2>'
+        body = '<nav><a href="/admin/b2b">Tekliflere dön</a><a href="/admin/logistics/cmr">CMR İşlemleri</a></nav><h2>Onaylanmış tekliflerden sipariş oluştur</h2>'
         for key, company, products in quotes:
             body += (
                 "<article>"
@@ -650,7 +650,7 @@ def install(
                         ),
                     )
                 )
-                + "<button>Güncelle</button></form></article>"
+                + '<button>Güncelle</button></form><p><a href="/admin/logistics/cmr?new=1">Bağımsız CMR oluştur</a></p></article>'
             )
         return page("Sipariş ve lojistik yönetimi", body)
 

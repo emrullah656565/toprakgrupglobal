@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from fastapi import Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, Response
 import delivery
+from cmr_pdf import supported as pdf_supported, make_pdf
 from logistics_ops import money, STATES
 
 REPORT="/admin/logistics/reports"
@@ -55,6 +56,10 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
                 id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES b2b_orders(order_id),
                 fields TEXT NOT NULL, revision TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
             conn.execute("CREATE INDEX IF NOT EXISTS logistics_cmr_order ON logistics_cmr_drafts(order_id)")
+            # Standalone drafts do not create fake orders or alter existing foreign keys.
+            conn.execute("""CREATE TABLE IF NOT EXISTS logistics_cmr_standalone(
+                id TEXT PRIMARY KEY, fields TEXT NOT NULL, revision TEXT NOT NULL,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
             conn.execute("""CREATE TABLE IF NOT EXISTS logistics_mail_tests(
                 id TEXT PRIMARY KEY, result TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
 
@@ -103,46 +108,86 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
             raise HTTPException(404)
         return row
 
+    def cmr_ref(draft_id):
+        return "CMR-"+draft_id[:12].upper()
+
     @app.get(CMR)
-    def cmr(request:Request,order_id:str=Query(...,max_length=64),draft_id:str=Query("",max_length=32),print_view:int=Query(0,ge=0,le=1)):
+    def cmr(request:Request,order_id:str=Query("",max_length=64),draft_id:str=Query("",max_length=32),
+            print_view:int=Query(0,ge=0,le=1),new:int=Query(0,ge=0,le=1),pdf:int=Query(0,ge=0,le=1),
+            p:int=Query(1,ge=1,le=100000)):
         if not auth(request):
             return RedirectResponse("/admin/login",303)
+        if draft_id and not re.fullmatch("[a-f0-9]{32}",draft_id):
+            raise HTTPException(404)
         with db() as conn:
-            row=shipment(conn,order_id)
-            drafts=conn.execute("SELECT id,updated_at FROM logistics_cmr_drafts WHERE order_id=%s ORDER BY updated_at DESC,id",(order_id,)).fetchall()
-            values={"collection":row[2],"destination":row[3],"cargo":row[4],"weight":row[5],"packages":row[6]}
+            # The default menu is the combined archive: independent + order-linked drafts.
+            if not (order_id or draft_id or new or print_view or pdf):
+                records=conn.execute("""SELECT id,order_id,fields,updated_at FROM (
+                    SELECT id,order_id,fields,updated_at FROM logistics_cmr_drafts
+                    UNION ALL SELECT id,'' AS order_id,fields,updated_at FROM logistics_cmr_standalone
+                    ) AS all_drafts ORDER BY updated_at DESC,id LIMIT 31 OFFSET %s""",((p-1)*30,)).fetchall()
+                drafts=[(d[0],d[1],json.loads(d[2]),d[3],cmr_ref(d[0])) for d in records[:30]]
+                return render(request,"logistics_cmr.html","logistics_cmr",listing=True,drafts=drafts,p=p,more=len(records)>30)
+            mode=""
+            values={}
             revision=""
+            if order_id:
+                row=shipment(conn,order_id)
+                mode=row[7]
+                values={"collection":row[2],"destination":row[3],"cargo":row[4],"weight":row[5],"packages":row[6]}
             if draft_id:
-                draft=conn.execute("SELECT fields,revision FROM logistics_cmr_drafts WHERE order_id=%s AND id=%s",(order_id,draft_id)).fetchone()
+                if order_id:
+                    draft=conn.execute("SELECT fields,revision FROM logistics_cmr_drafts WHERE order_id=%s AND id=%s",(order_id,draft_id)).fetchone()
+                else:
+                    draft=conn.execute("SELECT fields,revision FROM logistics_cmr_standalone WHERE id=%s",(draft_id,)).fetchone()
                 if not draft: raise HTTPException(404)
                 values=json.loads(draft[0])
                 revision=draft[1]
-            elif print_view:
+            elif print_view or pdf:
                 raise HTTPException(400)
-        return render(request,"logistics_cmr.html","logistics",oid=order_id,fields=FIELDS,values=values,revision=revision,drafts=drafts,draft_id=draft_id,print_view=print_view,mode=row[7])
+        ref=cmr_ref(draft_id) if draft_id else ""
+        can_pdf=bool(draft_id) and pdf_supported([*values.values(),ref,order_id])
+        if pdf:
+            if not can_pdf:
+                raise HTTPException(400,"Bazı karakterler doğrudan PDF için desteklenmiyor. Yazdırılabilir taslağı açıp PDF olarak kaydedin.")
+            return Response(make_pdf(FIELDS,values,ref,order_id),media_type="application/pdf",
+                            headers={"Content-Disposition":'attachment; filename="'+ref+'-taslak.pdf"',"Cache-Control":"no-store"})
+        query=urlencode({"order_id":order_id,"draft_id":draft_id})
+        return render(request,"logistics_cmr.html","logistics_cmr",listing=False,oid=order_id,fields=FIELDS,values=values,
+                      revision=revision,draft_id=draft_id,print_view=print_view,mode=mode,ref=ref,query=query,can_pdf=can_pdf)
 
     @app.post(CMR)
-    async def save_cmr(request:Request,csrf_token:str=Form(...),order_id:str=Form(...,max_length=64),draft_id:str=Form("",max_length=32),revision:str=Form("",max_length=32)):
+    async def save_cmr(request:Request,csrf_token:str=Form(...),order_id:str=Form("",max_length=64),draft_id:str=Form("",max_length=32),revision:str=Form("",max_length=32)):
         actor=require_user(request); verify_csrf(request,csrf_token)
+        if draft_id and not re.fullmatch("[a-f0-9]{32}",draft_id):
+            raise HTTPException(404)
         form=await request.form()
         fields={}
         for key,_ in FIELDS:
             v=form.get(key,"")
-            if not isinstance(v,str) or len(v)>500: raise HTTPException(400)
+            if not isinstance(v,str) or len(v)>500 or any(ord(c)<32 and c not in "\r\n\t" for c in v): raise HTTPException(400)
             fields[key]=v.strip()
         if not fields["sender"] or not fields["consignee"] or not fields["carrier"]:
             raise HTTPException(400,"Gönderici, alıcı ve taşıyıcı bilgileri gerekli.")
         with db() as conn:
-            shipment(conn,order_id)
-            conn.execute("UPDATE b2b_orders SET status=status WHERE order_id=%s",(order_id,))
             new=secrets.token_hex(16)
-            if draft_id:
-                changed=conn.execute("""UPDATE logistics_cmr_drafts SET fields=%s,revision=%s,updated_at=NOW()
-                    WHERE id=%s AND order_id=%s AND revision=%s RETURNING id""",(json.dumps(fields,ensure_ascii=False),new,draft_id,order_id,revision)).fetchone()
-                if not changed: raise HTTPException(409,"Taslak değişmiş; sayfayı yeniden açın.")
+            data=json.dumps(fields,ensure_ascii=False)
+            if order_id:
+                shipment(conn,order_id)
+                conn.execute("UPDATE b2b_orders SET status=status WHERE order_id=%s",(order_id,))
+                if draft_id:
+                    changed=conn.execute("""UPDATE logistics_cmr_drafts SET fields=%s,revision=%s,updated_at=NOW()
+                        WHERE id=%s AND order_id=%s AND revision=%s RETURNING id""",(data,new,draft_id,order_id,revision)).fetchone()
+                else:
+                    draft_id=secrets.token_hex(16)
+                    changed=conn.execute("INSERT INTO logistics_cmr_drafts(id,order_id,fields,revision) VALUES (%s,%s,%s,%s) RETURNING id",(draft_id,order_id,data,new)).fetchone()
+            elif draft_id:
+                changed=conn.execute("""UPDATE logistics_cmr_standalone SET fields=%s,revision=%s,updated_at=NOW()
+                    WHERE id=%s AND revision=%s RETURNING id""",(data,new,draft_id,revision)).fetchone()
             else:
                 draft_id=secrets.token_hex(16)
-                conn.execute("INSERT INTO logistics_cmr_drafts(id,order_id,fields,revision) VALUES (%s,%s,%s,%s)",(draft_id,order_id,json.dumps(fields,ensure_ascii=False),new))
+                changed=conn.execute("INSERT INTO logistics_cmr_standalone(id,fields,revision) VALUES (%s,%s,%s) RETURNING id",(draft_id,data,new)).fetchone()
+            if not changed: raise HTTPException(409,"Taslak değişmiş; sayfayı yeniden açın.")
             conn.execute("INSERT INTO audit_log(actor,action,target) VALUES (%s,%s,%s)",(actor["username"],"logistics.cmr.draft",draft_id))
         return RedirectResponse(CMR+"?"+urlencode({"order_id":order_id,"draft_id":draft_id}),303)
 
