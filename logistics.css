@@ -2,3 +2,6 @@
 
 /* Prevent intrinsic image and form widths from expanding grid tracks. */
 .logistics-page .wrap,.logistics-page .wrap>*{min-width:0}.logistics-page .heading>*{min-width:0}.logistics-page h1,.logistics-page h2,.logistics-page h3,.logistics-page p{overflow-wrap:anywhere}.logistics-network{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.logistics-network .split-image{min-width:0;max-width:100%;width:100%;height:auto;min-height:0}.logistics-form .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.logistics-form .field{min-width:0}.logistics-page .actions>*{min-width:0;max-width:100%;white-space:normal}.logistics-page{overflow-x:clip}@media(max-width:800px){.logistics-network{grid-template-columns:minmax(0,1fr)}.logistics-hero .hero-inner{width:100%}}@media(max-width:520px){.logistics-form .fields{grid-template-columns:minmax(0,1fr)}}
+
+
+.logistics-single{grid-template-columns:1fr!important;max-width:1000px}.logistics-single .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}.logistics-single .btn{white-space:normal}
