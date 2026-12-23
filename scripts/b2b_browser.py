@@ -153,6 +153,13 @@ with sync_playwright() as pw:
     submit(p, None, company=identity, destination="Van")
     a = page()
     submit(a, "/admin/login", username="demo", password="local-demo-pass-123")
+    for width in (375, 1440):
+        a.set_viewport_size({"width":width,"height":850})
+        for view in ("shipments","carriers","vehicles","drivers"):
+            a.goto(api + "/admin/logistics/operations?view="+view)
+            assert a.get_by_role("heading",name="Lojistik Operasyonları").is_visible()
+            assert a.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width,view)
+    a.set_viewport_size({"width":1440,"height":850})
     a.goto(api + "/admin/entries?kind=product")
     a.locator(".edit-entry").first.click()
     assert a.input_value("#entry-modal [name=entry_id]")
