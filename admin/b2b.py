@@ -3,6 +3,7 @@
 import re
 import os
 import delivery
+import payments
 from portal_i18n import LANGS, TEXT, language
 from fastapi import Query
 import secrets
@@ -110,7 +111,10 @@ def install(
                 decision TEXT NOT NULL DEFAULT 'pending', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )""")
 
+            payments.init(conn)
+
     delivery.install_worker(app, db, secret)
+    payments.install(app, db, identity, csrf, verify_csrf, portal, require_user)
 
     labels = dict(
         confirmed="Onaylandı",
@@ -310,8 +314,8 @@ def install(
                 "SELECT status FROM b2b_rfq WHERE token_hash=%s", (key,)
             ).fetchone()
             changed = conn.execute(
-                "UPDATE b2b_rfq SET status=%s WHERE token_hash=%s AND NOT EXISTS (SELECT 1 FROM b2b_orders WHERE token_hash=%s) RETURNING token_hash",
-                (status, key, key),
+                "UPDATE b2b_rfq SET status=%s WHERE token_hash=%s AND NOT EXISTS (SELECT 1 FROM b2b_orders WHERE token_hash=%s) AND (%s='quoted' OR NOT EXISTS (SELECT 1 FROM b2b_payments WHERE offer_key=%s AND mode='live')) RETURNING token_hash",
+                (status, key, key, status, key),
             ).fetchone()
             if not changed:
                 raise HTTPException(409, "Siparişe bağlı veya bulunamayan teklif")
@@ -334,9 +338,11 @@ def install(
             rfq = conn.execute("SELECT company,products,status FROM b2b_rfq WHERE token_hash=%s", (key,)).fetchone()
             offer = conn.execute("SELECT amount,currency,valid_until,notes,decision FROM b2b_offers WHERE token_hash=%s", (key,)).fetchone()
             order = conn.execute("SELECT order_id FROM b2b_orders WHERE token_hash=%s", (key,)).fetchone()
+            payment_rows = payments.admin_status(conn, key)
+            payment_cfg = payments.config()
         if not rfq:
             raise HTTPException(404)
-        return templates.TemplateResponse(request, "offer.html", dict(rfq=rfq, offer=offer, key=key, csrf_token=csrf(request), locked=bool(order or (offer and offer[4]=="accepted"))))
+        return templates.TemplateResponse(request, "offer.html", dict(rfq=rfq, offer=offer, key=key, csrf_token=csrf(request), locked=bool(order or (offer and offer[4]=="accepted")), payment_rows=payment_rows, payment_mode=payment_cfg[0] if payment_cfg else ""))
 
     @app.post("/admin/b2b/offer")
     def save_offer(request: Request, key: str = Form(..., max_length=64), amount: str = Form(..., max_length=24),
@@ -535,7 +541,8 @@ def install(
              ORDER BY r.created_at DESC,r.token_hash LIMIT 21 OFFSET %s""",
                 (email, (p - 1) * 20),
             ).fetchall()
-        return portal(request, "account", rows=rows[:20], p=p, more=len(rows) > 20, today=date.today().isoformat())
+            payment_views = payments.account_view(conn, rows[:20], email)
+        return portal(request, "account", rows=rows[:20], p=p, more=len(rows) > 20, today=date.today().isoformat(), payment_views=payment_views)
 
     @app.post("/b2b/logout")
     def customer_logout(request: Request, csrf_token: str = Form(...)):
@@ -561,7 +568,7 @@ def install(
             raise
         with db() as conn:
             quotes = conn.execute(
-                "SELECT r.token_hash,r.company,r.products FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash LEFT JOIN b2b_orders o ON o.token_hash=r.token_hash WHERE r.status='quoted' AND o.order_id IS NULL AND NOT EXISTS (SELECT 1 FROM b2b_offers f WHERE f.token_hash=r.token_hash AND f.decision!='accepted')"
+                "SELECT r.token_hash,r.company,r.products FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash LEFT JOIN b2b_orders o ON o.token_hash=r.token_hash WHERE r.status='quoted' AND o.order_id IS NULL AND NOT EXISTS (SELECT 1 FROM b2b_offers f WHERE f.token_hash=r.token_hash AND f.decision!='accepted') AND NOT EXISTS (SELECT 1 FROM b2b_payments pay WHERE pay.offer_key=r.token_hash AND pay.mode='live' AND pay.state!='paid')"
             ).fetchall()
             orders = conn.execute(
                 "SELECT o.order_id,o.status,o.vehicle,o.container,o.eta,o.document_refs,r.company,r.products,r.destination,r.terms FROM b2b_orders o JOIN b2b_rfq r ON r.token_hash=o.token_hash ORDER BY r.created_at DESC"
@@ -661,7 +668,7 @@ def install(
             if not locked:
                 raise HTTPException(409)
             row = conn.execute(
-                "INSERT INTO b2b_orders(order_id,token_hash) SELECT %s,r.token_hash FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash WHERE r.token_hash=%s AND r.status='quoted' AND NOT EXISTS (SELECT 1 FROM b2b_offers f WHERE f.token_hash=r.token_hash AND f.decision!='accepted') ON CONFLICT(token_hash) DO NOTHING RETURNING order_id",
+                "INSERT INTO b2b_orders(order_id,token_hash) SELECT %s,r.token_hash FROM b2b_rfq r JOIN b2b_customer_requests c ON c.token_hash=r.token_hash WHERE r.token_hash=%s AND r.status='quoted' AND NOT EXISTS (SELECT 1 FROM b2b_offers f WHERE f.token_hash=r.token_hash AND f.decision!='accepted') AND NOT EXISTS (SELECT 1 FROM b2b_payments pay WHERE pay.offer_key=r.token_hash AND pay.mode='live' AND pay.state!='paid') ON CONFLICT(token_hash) DO NOTHING RETURNING order_id",
                 (oid, key),
             ).fetchone()
             if not row:

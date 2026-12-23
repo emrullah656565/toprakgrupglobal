@@ -60,6 +60,25 @@ expired|Teklif süresi doldu|Quote expired|پیشنهاد منقضی شده|ان
 accept|Teklifi kabul et|Accept quote|پذیرش پیشنهاد|قبول العرض
 decline|Teklifi reddet|Decline quote|رد پیشنهاد|رفض العرض
 catalog|Ürün kataloğu|Product catalogue|کاتالوگ محصولات|كتالوج المنتجات
+payment|iyzico ile ödeme|Pay with iyzico|پرداخت با iyzico|الدفع عبر iyzico
+payment_review|Ödeme doğrulaması bekleniyor. Yeni ödeme başlatmayın; firmayla iletişime geçin.|Payment verification pending. Do not initiate another payment; contact us.|تأیید پرداخت در انتظار است؛ پرداخت دیگری آغاز نکنید و تماس بگیرید.|التحقق من الدفع قيد الانتظار. لا تبدأ دفعة أخرى وتواصل معنا.
+payment_pending|Ödeme tamamlanmadı veya doğrulanıyor.|Payment not completed or being verified.|پرداخت تکمیل نشده یا در حال بررسی است.|لم يكتمل الدفع أو يجري التحقق منه.
+payment_paid|Ödeme sağlayıcı tarafından doğrulandı.|Payment verified by provider.|پرداخت توسط ارائه‌دهنده تأیید شد.|تم التحقق من الدفع من مزود الخدمة.
+payment_resume|Ödeme sayfasına dön|Return to payment page|بازگشت به صفحه پرداخت|العودة إلى صفحة الدفع
+payment_refresh|Ödeme durumunu sorgula|Check payment status|استعلام وضعیت پرداخت|التحقق من حالة الدفع
+payment_test|TEST ORTAMI — gerçek tahsilat yapılmaz.|TEST MODE — no real charge.|محیط آزمایشی — بدون برداشت واقعی.|وضع الاختبار — لا تحصيل حقيقي.
+payment_notice|Ödeme için gerekli kimlik, iletişim ve adres bilgileri iyzico'ya güvenli bağlantıyla iletilir; kart bilgilerinizi yalnızca iyzico ekranında girin. Ödeme başlamadan önce teklif tutarını ve koşullarını kontrol edin.|Required identity, contact and address details are transmitted to iyzico securely; enter card details only on iyzico's page. Check your quote amount and terms before continuing.|اطلاعات هویتی، تماس و نشانی لازم به‌صورت امن به iyzico ارسال می‌شود. اطلاعات کارت را فقط در صفحه iyzico وارد کنید و مبلغ و شرایط را بررسی کنید.|يتم إرسال بيانات الهوية والاتصال والعنوان المطلوبة بأمان إلى iyzico. أدخل بيانات البطاقة على صفحة iyzico فقط وتحقق من مبلغ العرض وشروطه.
+payment_consent|Ödeme için gerekli bilgilerin iyzico'ya iletilmesini onaylıyorum.|I agree to transmit the required details to iyzico for payment.|با ارسال اطلاعات لازم به iyzico برای پرداخت موافقم.|أوافق على إرسال البيانات المطلوبة إلى iyzico للدفع.
+payer_name|Ad|First name|نام|الاسم الأول
+payer_surname|Soyad|Surname|نام خانوادگی|اسم العائلة
+payer_id|Kimlik numarası (iyzico için)|Identity number (for iyzico)|شماره هویت (برای iyzico)|رقم الهوية (لـ iyzico)
+payer_phone|Telefon (ülke koduyla)|Phone (with country code)|تلفن با کد کشور|الهاتف مع رمز الدولة
+billing_address|Fatura adresi|Billing address|نشانی صورتحساب|عنوان الفاتورة
+billing_city|Fatura şehri|Billing city|شهر صورتحساب|مدينة الفاتورة
+billing_country|Fatura ülkesi|Billing country|کشور صورتحساب|بلد الفاتورة
+shipping_address|Teslimat adresi|Shipping address|نشانی تحویل|عنوان التسليم
+shipping_city|Teslimat şehri|Shipping city|شهر تحویل|مدينة التسليم
+shipping_country|Teslimat ülkesi|Shipping country|کشور تحویل|بلد التسليم
 """
 TEXT = {
     k: dict(zip(LANGS, values, strict=True))
