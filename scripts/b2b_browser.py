@@ -67,16 +67,16 @@ with sync_playwright() as pw:
     offline = b.new_page(java_script_enabled=False, viewport={"width": 375, "height": 820})
     offline.route("**/*", route)
     offline.goto(site + "/b2b.html", wait_until="load")
-    assert offline.locator("#catalog article").count() == 34
-    assert offline.locator("#catalog article img").count() == 34
-    assert offline.locator("#catalog img[loading=lazy]").count() == 32
+    assert offline.locator("#catalog article").count() == 33
+    assert offline.locator("#catalog article img").count() == 32
+    assert offline.locator("#catalog img[loading=lazy]").count() == 30
     assert offline.locator("#catalog img[fetchpriority=high]").count() == 1
     assert offline.locator("#catalog img").first.evaluate("(img) => img.complete && img.naturalWidth > 0")
-    assert "34 ürün" in offline.inner_text("#status")
-    assert offline.locator("#catalog article a").count() == 34
+    assert "33 ürün" in offline.inner_text("#status")
+    assert offline.locator("#catalog article a").count() == 33
     assert offline.evaluate("document.documentElement.scrollWidth<=innerWidth")
     offline.close()
-    print("No JavaScript: 34 local product images and quote links, mobile viewport OK")
+    print("No JavaScript: 32 product images + project enquiry and 33 quote links, mobile viewport OK")
 
     p = page()
     p.add_init_script(
@@ -106,8 +106,8 @@ with sync_playwright() as pw:
             )
             assert p.evaluate("document.documentElement.lang") == lang
             count = p.locator("#catalog article").count()
-            assert count == 34, count
-            assert p.locator("#catalog article img").count() == count
+            assert count == 33, count
+            assert p.locator("#catalog article img").count() == count - 1
             assert p.locator("#catalog details p:nth-of-type(2)").count() == count
             p.wait_for_load_state("networkidle")
             assert p.locator("#catalog article img").first.evaluate("(img) => img.complete && img.naturalWidth > 0")
