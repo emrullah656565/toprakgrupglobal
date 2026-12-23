@@ -1,5 +1,8 @@
 """Private logistics reporting, printable CMR drafts and transactional mail diagnostics."""
+import asyncio
 import csv
+import logging
+import os
 import io
 import json
 import re
@@ -54,6 +57,32 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
             conn.execute("CREATE INDEX IF NOT EXISTS logistics_cmr_order ON logistics_cmr_drafts(order_id)")
             conn.execute("""CREATE TABLE IF NOT EXISTS logistics_mail_tests(
                 id TEXT PRIMARY KEY, result TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+
+    def deploy_probe():
+        # One authorized test, only on the existing production service. The DB
+        # claim precedes sending, so restarts and multi-worker launches cannot
+        # repeat it. No customer information or order is created.
+        if os.getenv("RENDER_SERVICE_ID")!="srv-daksk061egvs73boj790" or not delivery.configured():
+            return
+        mid="logistics-deploy-check-20261224"
+        with db() as conn:
+            claimed=conn.execute("INSERT INTO logistics_mail_tests(id,result) VALUES (%s,%s) ON CONFLICT(id) DO NOTHING RETURNING id",(mid,"pending")).fetchone()
+        if not claimed:
+            return
+        try:
+            delivery.send(mid,delivery.MAILBOX,"Toprak Grup Global · Lojistik bildirim testi",
+                          "Bu, lojistik sisteminin kurulum doğrulama e-postasıdır. Gerçek sipariş, müşteri verisi veya ödeme içermez.\nTest: "+mid)
+            result="accepted"
+        except Exception:
+            result="failed"
+        with db() as conn:
+            conn.execute("UPDATE logistics_mail_tests SET result=%s WHERE id=%s",(result,mid))
+        logging.warning("Logistics deployment email test: %s",result)
+
+    @app.on_event("startup")
+    async def start_probe():
+        if os.getenv("RENDER_SERVICE_ID")=="srv-daksk061egvs73boj790":
+            app.state.logistics_probe=asyncio.create_task(asyncio.to_thread(deploy_probe))
 
     def auth(request):
         try:
