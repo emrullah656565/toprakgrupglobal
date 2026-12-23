@@ -26,7 +26,7 @@ def route(r):
             r.fulfill(content_type="image/webp", body=local.read_bytes())
         elif path in allowed and local.is_file():
             mime = "application/javascript" if path.endswith(".js") else "text/css" if path.endswith(".css") else "text/html"
-            r.fulfill(content_type=mime + "; charset=utf-8", body=local.read_text().replace("https://toprak-grup-admin.onrender.com", api) if path == "logistics.js" else local.read_text())
+            r.fulfill(content_type=mime + "; charset=utf-8", body=local.read_text().replace("https://toprak-grup-admin.onrender.com", api) if path == "logistics.js" or path.endswith("lojistik-depolama.html") else local.read_text())
         else:
             r.abort()
     elif url.startswith(api + "/"):
@@ -79,19 +79,16 @@ with sync_playwright() as pw:
             assert lp.locator('[data-n="logistics"]').get_attribute("href") == "lojistik-depolama.html"
             if width == 375:
                 lp.locator("#menu").click()
-                lp.locator("#origin").fill("Van")
-                lp.locator("#destination").fill("Mersin")
-                lp.locator("#cargo").fill("TEST freight")
-                lp.locator("#weight").fill("24000")
-                lp.locator("#mode").select_option(index=1)
                 with lp.expect_navigation() as nav:
-                    lp.locator("#freight-form button").click()
+                    lp.locator('a[href*="/b2b/logistics?lang="]').first.click()
                 assert nav.value.ok, lp.url
-                assert "/b2b/rfq" in lp.url
-                val = lp.input_value("textarea[name=products]")
-                assert all(x in val for x in ("Van","Mersin","TEST freight","24000")), val
+                assert "/b2b/logistics" in lp.url
+                assert lp.locator("html").get_attribute("lang") == lang
+                assert lp.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                for key in ("origin","destination","cargo","weight","volume","packages","equipment","ready","company","email"):
+                    assert lp.locator('[name="'+key+'"]').count() == 1
             lp.close()
-    print("logistics layout and RFQ handoff ok")
+    print("logistics layout and unified freight form ok")
 
     # Slow/disabled JavaScript must never hide local product photographs.
     offline = b.new_page(java_script_enabled=False, viewport={"width": 375, "height": 820})
@@ -190,3 +187,4 @@ with sync_playwright() as pw:
     assert not errors, errors
     print("order delivered ok")
     b.close()
+

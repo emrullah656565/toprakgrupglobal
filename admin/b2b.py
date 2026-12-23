@@ -290,7 +290,7 @@ def install(
         heading = 'Test kayıtları' if view == 'tests' else 'Gerçek teklif talepleri'
         return page(
             "B2B teklif talepleri",
-            '<nav><a href="/admin">Panel</a> · <a href="/admin/b2b/orders">Sipariş ve sevkiyat</a></nav>'
+            '<nav><a href="/admin">Panel</a> · <a href="/admin/b2b/orders">Sipariş ve sevkiyat</a> · <a href="/admin/logistics">Lojistik Talepleri</a></nav>'
             + '<nav style="margin:18px 0">' + active_link + ' · ' + tests_link + '</nav>'
             + '<h2>' + heading + '</h2>'
             + ("".join(rfq_card(row, request) for row in filtered[:20]) or '<p>Bu bölümde kayıt bulunamadı.</p>')
@@ -749,7 +749,10 @@ def install(
                 (email, (p - 1) * 20),
             ).fetchall()
             history = {}
+            freight_orders = set()
             for row in rows[:20]:
+                if conn.execute("SELECT 1 FROM b2b_orders o JOIN logistics_requests l ON l.token_hash=o.token_hash WHERE o.order_id=%s", (row[0],)).fetchone():
+                    freight_orders.add(row[0])
                 history[row[0]] = [
                     (status, str(stamp)[:16])
                     for status, stamp in conn.execute(
@@ -758,5 +761,8 @@ def install(
                     ).fetchall()
                 ]
         return portal(
-            request, "orders", rows=rows[:20], history=history, p=p, more=len(rows) > 20
+            request, "orders", rows=rows[:20], history=history, freight_orders=freight_orders, p=p, more=len(rows) > 20
         )
+
+    from logistics import install as install_logistics
+    install_logistics(app, db, csrf, verify_csrf, require_user, identity, address, portal, templates)

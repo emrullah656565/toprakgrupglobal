@@ -44,6 +44,7 @@
 {% for row in rows %}<article>
 {% if title=='orders' %}<h2 dir="ltr">{{ row[0] }}</h2><strong>{{ t[row[2]] }}</strong><p dir="auto">{{ row[1] }}</p>
 {% for key in ['vehicle','container','eta','refs'] %}{% if row[loop.index+2] %}<p>{{ t[key] }} · <bdi>{{ row[loop.index+2] }}</bdi></p>{% endif %}{% endfor %}
+{% if freight_orders is defined and row[0] in freight_orders %}<p><a href="/b2b/logistics/documents?order_id={{row[0]}}">{{ {'tr':'Taşıma belgeleri','en':'Shipment documents','fa':'اسناد حمل','ar':'وثائق الشحن'}[lang] }}</a></p>{% endif %}
 {% if history.get(row[0]) %}<h3>{{ t.history }}</h3><ol>{% for state,stamp in history[row[0]] %}<li><bdi>{{ stamp }}</bdi> · {{ t[state] }}</li>{% endfor %}</ol>{% endif %}
 {% else %}<strong>{{ t[row[3]] }}</strong><p dir="auto">{{ row[0] }}</p><bdi>{{ row[1] }} · {{ row[2] }}</bdi>
 {% if row[5] and row[3]=='quoted' %}<dl class="offer"><dt>{{ t.amount }}</dt><dd><bdi>{{ row[5] }} {{ row[6] }}</bdi></dd><dt>{{ t.valid_until }}</dt><dd><bdi>{{ row[7] }}</bdi></dd><dt>{{ t.notes }}</dt><dd>{{ row[8] }}</dd></dl>
@@ -61,3 +62,4 @@
 <form method="post" action="/b2b/logout">{{ hidden() }}<button>{{ t.logout }}</button></form>
 {% elif title=='pending' %}<a href="/b2b/resend">{{ t.resend }}</a>{% endif %}
 </main></body></html>
+
