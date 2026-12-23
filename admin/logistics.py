@@ -185,3 +185,6 @@ def install(app, db, csrf, verify_csrf, require_user, identity, address, portal,
             if not row:
                 raise HTTPException(404)
         return Response(bytes(row[1]),media_type="application/octet-stream",headers={"Content-Disposition":'attachment; filename="'+row[0]+'"',"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"})
+
+    from logistics_ops import install as install_operations
+    install_operations(app, db, csrf, verify_csrf, require_user, templates)

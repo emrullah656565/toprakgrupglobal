@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ops">
+<div class="page-head"><div><h1>Lojistik Operasyonları</h1><p>Nakliyeci, araç, sürücü ve sevkiyat maliyet yönetimi.</p></div><a class="button" href="/admin/logistics">Navlun talepleri</a></div>
+<nav class="ops-nav" aria-label="Operasyon menüsü"><a class="button {{'primary' if view in ('shipments','detail')}}" href="{{root}}">Sevkiyatlar</a>{% for code,entry in registry.items() %}<a class="button {{'primary' if view==code}}" href="{{root}}?view={{code}}">{{entry[1]}}</a>{% endfor %}</nav>
+{% macro hidden() %}<input type="hidden" name="csrf_token" value="{{csrf}}">{% endmacro %}
+{% macro carrier_select(current='',locked=false) %}<label>Nakliyeci<select name="carrier_id" required>{% if not locked %}<option value="">Seçiniz</option>{% endif %}{% for c in carriers if (c[2] and not locked) or c[0]==current %}<option value="{{c[0]}}" {% if c[0]==current %}selected{% endif %}>{{c[1]}}{% if not c[2] %} (Arşiv){% endif %}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro field(name,label,value='',limit=160,required=false) %}<label>{{label}}<input name="{{name}}" value="{{value}}" maxlength="{{limit}}" {% if required %}required{% endif %}></label>{% endmacro %}
+{% macro record_form(row=none) %}
+<form action="{{root}}/registry" method="post">{{hidden()}}<input type="hidden" name="view" value="{{view}}"><input type="hidden" name="id" value="{{row[0] if row else ''}}">
+<div class="form-grid">
+{% if view=='carriers' %}
+{{field('name','Nakliyeci / Firma',row[1] if row else '',160,true)}}
+{{field('contact','Yetkili adı (isteğe bağlı)',row[2] if row else '',120)}}
+{{field('phone','Telefon (isteğe bağlı)',row[3] if row else '',50)}}
+{% elif view=='vehicles' %}
+{{carrier_select(row[1] if row else '',row is not none)}}
+{{field('plate','Çekici / araç plakası',row[2] if row else '',30,true)}}
+{{field('trailer','Dorse plakası (isteğe bağlı)',row[3] if row else '',30)}}
+{{field('vehicle_type','Araç türü (TIR, tenteli, frigorifik vb.)',row[4] if row else '',90,true)}}
+{{field('capacity','Kapasite (ör. 24 ton)',row[5] if row else '',50)}}
+{% else %}
+{{carrier_select(row[1] if row else '',row is not none)}}
+{{field('name','Sürücü adı soyadı',row[2] if row else '',160,true)}}
+{{field('phone','Telefon (isteğe bağlı)',row[3] if row else '',50)}}
+{% endif %}
+<label>Durum<select name="active"><option value="1" {% if not row or row[-1] %}selected{% endif %}>Aktif</option><option value="0" {% if row and not row[-1] %}selected{% endif %}>Arşiv</option></select></label>
+<label class="wide">Notlar (isteğe bağlı)<textarea name="notes" maxlength="500" rows="2">{{row[-2] if row else ''}}</textarea></label>
+</div><button class="button primary">{{'Değişiklikleri kaydet' if row else 'Kaydı oluştur'}}</button></form>
+{% endmacro %}
+{% if view in registry %}
+<section class="panel"><h2>{{registry[view][1]}} · Yeni kayıt</h2>{% if view in ('vehicles','drivers') and not carriers|selectattr('2')|list %}<p>Önce aktif bir <a href="{{root}}?view=carriers">nakliyeci kaydı</a> oluşturun.</p>{% else %}{{record_form()}}{% endif %}</section>
+<section class="panel"><h2>Kayıtlar</h2>
+{% for row in rows %}<details class="ops-record"><summary><strong>{{row[1] if view=='carriers' else row[2]}}</strong><span class="badge {{'published' if row[-1] else 'draft'}}">{{'Aktif' if row[-1] else 'Arşiv'}}</span></summary>{{record_form(row)}}</details>{% else %}<p>Henüz kayıt bulunmuyor.</p>{% endfor %}</section>
+{% elif view=='shipments' %}
+{% if totals %}<section class="panel"><h2>Sevkiyat finans özeti</h2><p>İptal edilen sevkiyatlar hariç; tahmini ve gerçekleşen kayıtlar ayrı, para birimleri birleştirilmez.</p><div class="table-wrap"><table><thead><tr><th>Para birimi</th><th>Tür</th><th>Adet</th><th>Gelir</th><th>Gider</th><th>Operasyon farkı</th></tr></thead><tbody>{% for t in totals %}<tr><td>{{t[0]}}</td><td>{{'Tahmini' if t[1]=='estimated' else 'Gerçekleşen'}}</td><td>{{t[2]}}</td><td>{{money(t[3])}}</td><td>{{money(t[4])}}</td><td class="{{'danger' if t[3]<t[4] else ''}}">{{money(t[3]-t[4])}}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+<section class="panel"><h2>Sevkiyat kayıtları</h2><p>Onaylanan navlun taleplerinden oluşturulan sevkiyatlar. Operasyon bilgileri sadece yönetimde görünür.</p><div class="table-wrap"><table><thead><tr><th>Takip kodu / firma</th><th>Güzergâh / yük</th><th>Durum</th><th>Atama</th><th>Operasyon farkı</th><th></th></tr></thead><tbody>{% for r in rows %}<tr><td>{{r[0]}}<span class="sub">{{r[2]}}</span></td><td>{{r[3]}} → {{r[4]}}<span class="sub">{{r[5]}}</span></td><td><span class="badge">{{states.get(r[1],r[1])}}</span></td><td>{{r[10]}}</td><td>{% if r[6] %}<span class="{{'danger' if r[8]<r[9] else ''}}">{{money(r[8]-r[9])}} {{r[6]}}</span><span class="sub">{{'Tahmini' if r[7]=='estimated' else 'Gerçekleşen'}}</span>{% else %}—{% endif %}</td><td><a class="button" href="{{root}}/shipment?order_id={{r[0]}}">Yönet</a></td></tr>{% else %}<tr><td colspan="6" class="empty">Henüz oluşturulmuş lojistik sevkiyatı yok. <a href="/admin/logistics">Navlun taleplerine git.</a></td></tr>{% endfor %}</tbody></table></div></section>
+{% elif view=='detail' %}
+<section class="panel"><h2>{{selected[3]}} → {{selected[4]}}</h2><p>{{selected[0]}} · {{selected[2]}} · <span class="badge">{{states.get(selected[1],selected[1])}}</span></p><p>{{selected[5]}} · {{selected[6]}} kg</p>{% if selected[7] %}<p>Teklif tutarı (bilgi amaçlı): <strong>{{selected[7]}} {{selected[8]}}</strong></p>{% endif %}<a class="button" href="/admin/b2b/orders">Müşteri sevkiyat durumunu yönet</a> <a class="button" href="/admin/logistics/documents?order_id={{selected[0]}}">Taşıma belgeleri</a></section>
+<section class="panel"><h2>Nakliyeci, araç ve sürücü atamaları</h2><p>Bir sevkiyata birden fazla araç veya nakliyeci atanabilir. Kayıtlar rezervasyon veya canlı GPS konumu oluşturmaz.</p>
+{% if selected[1] not in ('delivered','cancelled') and carriers|selectattr('2')|list %}
+<form action="{{root}}/dispatch" method="post">{{hidden()}}<input type="hidden" name="order_id" value="{{selected[0]}}"><div class="form-grid">{{carrier_select()}}
+<label>Araç plakası (isteğe bağlı)<select name="vehicle_id"><option value="">Belirlenmedi</option>{% for v in vehicles %}<option value="{{v[0]}}">{{v[1]}} · {{v[2]}}</option>{% endfor %}</select></label>
+<label>Sürücü (isteğe bağlı)<select name="driver_id"><option value="">Belirlenmedi</option>{% for d in drivers %}<option value="{{d[0]}}">{{d[1]}} · {{d[2]}}</option>{% endfor %}</select></label><label>Atama notu<textarea name="notes" maxlength="500" rows="2"></textarea></label></div><button class="button primary">Atama ekle</button></form>
+{% elif selected[1] not in ('delivered','cancelled') %}<p>Önce <a href="{{root}}?view=carriers">aktif nakliyeci ekleyin.</a></p>{% endif %}
+<div class="table-wrap"><table><thead><tr><th>Nakliyeci</th><th>Araç / dorse</th><th>Sürücü</th><th>Not</th><th>Durum</th></tr></thead><tbody>{% for a in assignments %}<tr><td>{{a[1]}}</td><td>{{a[2] or '—'}}{% if a[3] %} / {{a[3]}}{% endif %}</td><td>{{a[4] or '—'}}</td><td>{{a[5]}}</td><td>{% if a[6] %}<form action="{{root}}/dispatch/archive" method="post">{{hidden()}}<input type="hidden" name="id" value="{{a[0]}}"><input type="hidden" name="order_id" value="{{selected[0]}}"><button class="button">Arşivle</button></form>{% else %}<span class="badge">Arşiv</span>{% endif %}</td></tr>{% else %}<tr><td colspan="5">Henüz atama yok.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>Sevkiyat kârlılığı</h2><p>KDV hariç gelir ve doğrudan giderleri tek para biriminde girin. Kur dönüşümü, tahsilat, vergi veya muhasebe kaydı otomatik yapılmaz. Nakliyeci maliyetine zaten dahil olan giderleri tekrar eklemeyin.</p>
+{% if finance %}{% set costs=finance[3]+finance[4]+finance[5]+finance[6]+finance[7] %}{% set profit=finance[2]-costs %}<div class="ops-finance"><article><span>Gelir</span><strong>{{money(finance[2])}} {{finance[0]}}</strong></article><article><span>Gider</span><strong>{{money(costs)}} {{finance[0]}}</strong></article><article><span>{{'Tahmini' if finance[1]=='estimated' else 'Gerçekleşen'}} operasyon farkı</span><strong class="{{'danger' if profit<0 else ''}}">{{money(profit)}} {{finance[0]}}</strong>{% if finance[2]>0 %}<small>Marj: %{{'%.2f'|format(profit*100/finance[2])}}</small>{% endif %}</article></div>{% endif %}
+<form action="{{root}}/finance" method="post">{{hidden()}}<input type="hidden" name="order_id" value="{{selected[0]}}"><input type="hidden" name="revision" value="{{finance[9] if finance else ''}}"><div class="form-grid"><label>Para birimi<select name="currency">{% for cur in currencies %}<option {% if (finance and finance[0]==cur) or (not finance and selected[8]==cur) %}selected{% endif %}>{{cur}}</option>{% endfor %}</select></label><label>Hesap türü<select name="stage"><option value="estimated" {% if not finance or finance[1]=='estimated' %}selected{% endif %}>Tahmini</option><option value="actual" {% if finance and finance[1]=='actual' %}selected{% endif %}>Gerçekleşen</option></select></label>
+{% for name,label in fields %}<label>{{label}}<input name="{{name}}" inputmode="decimal" required maxlength="16" placeholder="0,00" value="{{inputmoney(finance[loop.index+1]) if finance else ''}}"></label>{% endfor %}
+<label class="wide">Hesap notu<textarea name="notes" maxlength="500" rows="2">{{finance[8] if finance else ''}}</textarea></label></div><button class="button primary">Hesapla ve kaydet</button></form>
+</section>
+{% endif %}
+{% if view != 'detail' %}<nav>{% if p>1 %}<a class="button" href="?view={{view}}&amp;p={{p-1}}">Önceki</a> {% endif %}{% if more %}<a class="button" href="?view={{view}}&amp;p={{p+1}}">Sonraki</a>{% endif %}</nav>{% endif %}
+</div>
+{% endblock %}
