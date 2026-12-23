@@ -115,6 +115,8 @@ class LogisticsTest(unittest.TestCase):
                 self.assertIn("&lt;script&gt;cargo&lt;/script&gt;",printed.text)
                 self.assertEqual(stranger.get(saved+"&print_view=1",follow_redirects=False).status_code,303)
                 # POD upload, notification queues and four-language route links.
+                with app.db() as conn:
+                    conn.execute("UPDATE b2b_identity SET verified=1 WHERE email=%s",("freight@example.com",))
                 with patch.object(delivery,"configured",return_value=True):
                     self.assertEqual(admin.post(path,data=dict(params,kind="POD"),files={"file":("pod.pdf",pdf,"application/pdf")},follow_redirects=False).status_code,303)
                     self.assertEqual(admin.post(ROOT,data=milestone("note",loc="TEST Mersin"),follow_redirects=False).status_code,303)
