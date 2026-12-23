@@ -1,6 +1,8 @@
 """Manually reported shipment milestones. No GPS or inferred vehicle position."""
 import re
 import secrets
+import delivery
+from logistics_extra import map_search, map_route
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 from fastapi import Form, HTTPException, Query, Request
@@ -50,7 +52,7 @@ def install(app,db,csrf,verify_csrf,require_user,identity,record,templates):
             conn.execute("CREATE INDEX IF NOT EXISTS logistics_tracking_order ON logistics_tracking_events(order_id,seq)")
 
     def shipment(conn,oid,email=None):
-        sql="""SELECT o.order_id,o.status,o.eta,r.company,l.origin,l.destination,l.cargo
+        sql="""SELECT o.order_id,o.status,o.eta,r.company,l.origin,l.destination,l.cargo,l.mode
             FROM b2b_orders o JOIN logistics_requests l ON l.token_hash=o.token_hash
             JOIN b2b_rfq r ON r.token_hash=o.token_hash WHERE o.order_id=%s"""
         params=[oid]
@@ -91,7 +93,7 @@ def install(app,db,csrf,verify_csrf,require_user,identity,record,templates):
         return templates.TemplateResponse(request,"logistics_tracking_admin.html",dict(
             section="logistics_tracking",csrf=csrf(request),root=ROOT,rows=rows[:40],selected=selected,latest=latest,p=p,more=len(rows)>40,
             statuses={k:TEXT[k]["tr"] for k in ("confirmed","preparing","shipped","delivered","cancelled")},
-            labels={k:v[0] for k,v in EVENTS.items()},event_id=secrets.token_hex(16),stamp=stamp),headers={"Cache-Control":"no-store"})
+            map_search=map_search,map_route=map_route,labels={k:v[0] for k,v in EVENTS.items()},event_id=secrets.token_hex(16),stamp=stamp),headers={"Cache-Control":"no-store"})
 
     @app.post(ROOT)
     def add_event(request: Request, csrf_token: str=Form(...), order_id: str=Form(...,max_length=64),
@@ -137,6 +139,8 @@ def install(app,db,csrf,verify_csrf,require_user,identity,record,templates):
             conn.execute("UPDATE b2b_orders SET status=%s,eta=%s WHERE order_id=%s",(target,eta or row[2],order_id))
             if target!=previous:
                 record(conn,request,order_id,target)
+            else:
+                delivery.logistics_notify(conn,order_id,"logistics_update")
             conn.execute("INSERT INTO audit_log(actor,action,target) VALUES (%s,%s,%s)",(actor["username"],"logistics.tracking."+kind,event_id))
         return RedirectResponse(ROOT+"?order_id="+order_id,303)
 
@@ -155,4 +159,4 @@ def install(app,db,csrf,verify_csrf,require_user,identity,record,templates):
         return templates.TemplateResponse(request,"logistics_tracking_customer.html",dict(
             lang=lang,langs=LANGS,ui=UI[lang],selected=selected,latest=latest,rows=rows[:40],p=p,more=len(rows)>40,
             statuses={k:TEXT[k][lang] for k in ("confirmed","preparing","shipped","delivered","cancelled")},
-            labels={k:v[idx] for k,v in EVENTS.items()},stamp=stamp),headers={"Cache-Control":"no-store"})
+            map_search=map_search,map_route=map_route,labels={k:v[idx] for k,v in EVENTS.items()},stamp=stamp),headers={"Cache-Control":"no-store"})

@@ -137,7 +137,7 @@ def install(app, db, csrf, verify_csrf, require_user, identity, address, portal,
                      kind: str = Form(...), file: UploadFile = File(...)):
         actor=require_user(request)
         verify_csrf(request,csrf_token)
-        if kind not in {"CMR","INVOICE","PACKING_LIST","BILL_OF_LADING","CUSTOMS","OTHER"}:
+        if kind not in {"CMR","INVOICE","PACKING_LIST","BILL_OF_LADING","CUSTOMS","POD","OTHER"}:
             raise HTTPException(400)
         data=await file.read(5*1024*1024+1)
         if len(data)>5*1024*1024 or not data.startswith(b"%PDF-") or file.content_type!="application/pdf":
@@ -155,6 +155,7 @@ def install(app, db, csrf, verify_csrf, require_user, identity, address, portal,
             doc=secrets.token_hex(16)
             conn.execute("INSERT INTO logistics_documents(id,order_id,kind,filename,data) VALUES (%s,%s,%s,%s,%s)",(doc,order_id,kind,filename,data))
             conn.execute("INSERT INTO audit_log(actor,action,target) VALUES (%s,%s,%s)",(actor["username"],"logistics.document.upload",doc))
+            delivery.logistics_notify(conn,order_id,"logistics_document")
         return RedirectResponse("/admin/logistics/documents?order_id="+order_id,303)
 
     @app.get("/b2b/logistics/documents")
@@ -191,3 +192,6 @@ def install(app, db, csrf, verify_csrf, require_user, identity, address, portal,
 
     from logistics_tracking import install as install_tracking
     install_tracking(app, db, csrf, verify_csrf, require_user, identity, record, templates)
+
+    from logistics_extra import install as install_extra
+    install_extra(app, db, csrf, verify_csrf, require_user, templates)

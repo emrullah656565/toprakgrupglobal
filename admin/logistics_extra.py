@@ -1,0 +1,218 @@
+"""Private logistics reporting, printable CMR drafts and transactional mail diagnostics."""
+import asyncio
+import csv
+import logging
+import os
+import io
+import json
+import re
+import secrets
+from datetime import date, datetime, timedelta, timezone
+from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
+
+from fastapi import Form, HTTPException, Query, Request
+from fastapi.responses import RedirectResponse, Response
+import delivery
+from logistics_ops import money, STATES
+
+REPORT="/admin/logistics/reports"
+CMR="/admin/logistics/cmr"
+MAIL="/admin/logistics/mail"
+TZ=ZoneInfo("Europe/Istanbul")
+FIELDS=(
+    ("sender","Gönderici / adres"),("consignee","Alıcı / adres"),("carrier","Taşıyıcı / adres"),
+    ("issue","Düzenleme yeri ve tarihi"),("collection","Teslim alma yeri ve tarihi"),
+    ("destination","Teslim yeri / adres"),("cargo","Yük tanımı ve ambalaj türü"),
+    ("packages","Koli adedi / işaret ve numaralar"),("weight","Brüt ağırlık (kg) / diğer miktar"),
+    ("plate","Araç / dorse plakası"),("documents","Ekli belgeler"),
+    ("charges","Taşıma ücretleri / ödeme koşulları"),("customs","Gümrük ve diğer talimatlar"),
+    ("remarks","Çekinceler ve ek açıklamalar"),
+)
+
+def day(v):
+    if isinstance(v,str):
+        v=datetime.fromisoformat(v.replace("Z","+00:00"))
+    if v.tzinfo is None:
+        v=v.replace(tzinfo=timezone.utc)
+    return v.astimezone(TZ).date()
+
+def map_search(place):
+    return "https://www.google.com/maps/search/?"+urlencode({"api":"1","query":place})
+
+def map_route(origin,destination):
+    return "https://www.google.com/maps/dir/?"+urlencode({"api":"1","origin":origin,"destination":destination,"travelmode":"driving"})
+
+def safe_csv(value):
+    s=str(value if value is not None else "")
+    return "'"+s if s.lstrip().startswith(("=","+","-","@")) else s
+
+def install(app,db,csrf,verify_csrf,require_user,templates):
+    @app.on_event("startup")
+    def init_extra():
+        with db() as conn:
+            conn.execute("""CREATE TABLE IF NOT EXISTS logistics_cmr_drafts(
+                id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES b2b_orders(order_id),
+                fields TEXT NOT NULL, revision TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+            conn.execute("CREATE INDEX IF NOT EXISTS logistics_cmr_order ON logistics_cmr_drafts(order_id)")
+            conn.execute("""CREATE TABLE IF NOT EXISTS logistics_mail_tests(
+                id TEXT PRIMARY KEY, result TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+
+    def deploy_probe():
+        # One authorized test, only on the existing production service. The DB
+        # claim precedes sending, so restarts and multi-worker launches cannot
+        # repeat it. No customer information or order is created.
+        if os.getenv("RENDER_SERVICE_ID")!="srv-daksk061egvs73boj790" or not delivery.configured():
+            return
+        mid="logistics-deploy-check-20261224"
+        with db() as conn:
+            claimed=conn.execute("INSERT INTO logistics_mail_tests(id,result) VALUES (%s,%s) ON CONFLICT(id) DO NOTHING RETURNING id",(mid,"pending")).fetchone()
+        if not claimed:
+            return
+        try:
+            delivery.send(mid,delivery.MAILBOX,"Toprak Grup Global · Lojistik bildirim testi",
+                          "Bu, lojistik sisteminin kurulum doğrulama e-postasıdır. Gerçek sipariş, müşteri verisi veya ödeme içermez.\nTest: "+mid)
+            result="accepted"
+        except Exception:
+            result="failed"
+        with db() as conn:
+            conn.execute("UPDATE logistics_mail_tests SET result=%s WHERE id=%s",(result,mid))
+        logging.warning("Logistics deployment email test: %s",result)
+
+    @app.on_event("startup")
+    async def start_probe():
+        if os.getenv("RENDER_SERVICE_ID")=="srv-daksk061egvs73boj790":
+            app.state.logistics_probe=asyncio.create_task(asyncio.to_thread(deploy_probe))
+
+    def auth(request):
+        try:
+            return require_user(request)
+        except HTTPException as exc:
+            if exc.status_code==401:
+                return None
+            raise
+
+    def render(request,template,section,**kwargs):
+        return templates.TemplateResponse(request,template,dict(section=section,csrf=csrf(request),**kwargs),headers={"Cache-Control":"no-store"})
+
+    def shipment(conn,oid):
+        row=conn.execute("""SELECT o.order_id,r.company,l.origin,l.destination,l.cargo,l.weight,l.packages,l.mode
+            FROM b2b_orders o JOIN logistics_requests l ON l.token_hash=o.token_hash
+            JOIN b2b_rfq r ON r.token_hash=o.token_hash WHERE o.order_id=%s""",(oid,)).fetchone()
+        if not row:
+            raise HTTPException(404)
+        return row
+
+    @app.get(CMR)
+    def cmr(request:Request,order_id:str=Query(...,max_length=64),draft_id:str=Query("",max_length=32),print_view:int=Query(0,ge=0,le=1)):
+        if not auth(request):
+            return RedirectResponse("/admin/login",303)
+        with db() as conn:
+            row=shipment(conn,order_id)
+            drafts=conn.execute("SELECT id,updated_at FROM logistics_cmr_drafts WHERE order_id=%s ORDER BY updated_at DESC,id",(order_id,)).fetchall()
+            values={"collection":row[2],"destination":row[3],"cargo":row[4],"weight":row[5],"packages":row[6]}
+            revision=""
+            if draft_id:
+                draft=conn.execute("SELECT fields,revision FROM logistics_cmr_drafts WHERE order_id=%s AND id=%s",(order_id,draft_id)).fetchone()
+                if not draft: raise HTTPException(404)
+                values=json.loads(draft[0])
+                revision=draft[1]
+            elif print_view:
+                raise HTTPException(400)
+        return render(request,"logistics_cmr.html","logistics",oid=order_id,fields=FIELDS,values=values,revision=revision,drafts=drafts,draft_id=draft_id,print_view=print_view,mode=row[7])
+
+    @app.post(CMR)
+    async def save_cmr(request:Request,csrf_token:str=Form(...),order_id:str=Form(...,max_length=64),draft_id:str=Form("",max_length=32),revision:str=Form("",max_length=32)):
+        actor=require_user(request); verify_csrf(request,csrf_token)
+        form=await request.form()
+        fields={}
+        for key,_ in FIELDS:
+            v=form.get(key,"")
+            if not isinstance(v,str) or len(v)>500: raise HTTPException(400)
+            fields[key]=v.strip()
+        if not fields["sender"] or not fields["consignee"] or not fields["carrier"]:
+            raise HTTPException(400,"Gönderici, alıcı ve taşıyıcı bilgileri gerekli.")
+        with db() as conn:
+            shipment(conn,order_id)
+            conn.execute("UPDATE b2b_orders SET status=status WHERE order_id=%s",(order_id,))
+            new=secrets.token_hex(16)
+            if draft_id:
+                changed=conn.execute("""UPDATE logistics_cmr_drafts SET fields=%s,revision=%s,updated_at=NOW()
+                    WHERE id=%s AND order_id=%s AND revision=%s RETURNING id""",(json.dumps(fields,ensure_ascii=False),new,draft_id,order_id,revision)).fetchone()
+                if not changed: raise HTTPException(409,"Taslak değişmiş; sayfayı yeniden açın.")
+            else:
+                draft_id=secrets.token_hex(16)
+                conn.execute("INSERT INTO logistics_cmr_drafts(id,order_id,fields,revision) VALUES (%s,%s,%s,%s)",(draft_id,order_id,json.dumps(fields,ensure_ascii=False),new))
+            conn.execute("INSERT INTO audit_log(actor,action,target) VALUES (%s,%s,%s)",(actor["username"],"logistics.cmr.draft",draft_id))
+        return RedirectResponse(CMR+"?"+urlencode({"order_id":order_id,"draft_id":draft_id}),303)
+
+    @app.get(REPORT)
+    def report(request:Request,start:str=Query("",max_length=10),end:str=Query("",max_length=10),export:str=Query("",max_length=3)):
+        if not auth(request): return RedirectResponse("/admin/login",303)
+        today=datetime.now(TZ).date()
+        try:
+            lo=date.fromisoformat(start) if start else today.replace(day=1)
+            hi=date.fromisoformat(end) if end else today
+            if hi<lo or (hi-lo).days>366: raise ValueError()
+        except ValueError: raise HTTPException(400,"En fazla 367 günlük geçerli bir dönem seçin.")
+        # Cohort is the first order event, not date of revenue recognition.
+        lower=datetime.combine(lo,datetime.min.time(),TZ).astimezone(timezone.utc)
+        upper=datetime.combine(hi+timedelta(days=1),datetime.min.time(),TZ).astimezone(timezone.utc)
+        def sqltime(v): return v.strftime("%Y-%m-%d %H:%M:%S")
+        with db() as conn:
+            rows=conn.execute("""SELECT o.order_id,o.status,l.origin,l.destination,o.eta,
+                (SELECT MIN(e.created_at) FROM b2b_events e WHERE e.order_id=o.order_id AND e.status='delivered'),
+                f.currency,f.stage,f.revenue,f.freight+f.fuel+f.tolls+f.insurance+f.other,
+                (SELECT MIN(e.created_at) FROM b2b_events e WHERE e.order_id=o.order_id)
+                FROM b2b_orders o JOIN logistics_requests l ON l.token_hash=o.token_hash
+                LEFT JOIN logistics_finance f ON f.order_id=o.order_id
+                WHERE EXISTS(SELECT 1 FROM b2b_events e WHERE e.order_id=o.order_id AND e.id=(SELECT MIN(t.id) FROM b2b_events t WHERE t.order_id=o.order_id) AND e.created_at >= %s AND e.created_at < %s)
+                ORDER BY o.order_id LIMIT 10001""",(sqltime(lower),sqltime(upper)) if hasattr(conn,"conn") else (lower,upper)).fetchall()
+        if len(rows)>10000: raise HTTPException(400,"Lütfen daha kısa dönem seçin.")
+        counts={s:0 for s in STATES}; totals={}; ontime=late=overdue=missing=0
+        for r in rows:
+            counts[r[1]]+=1
+            if r[1]=="cancelled": continue
+            if r[4]:
+                try: eta=date.fromisoformat(r[4])
+                except ValueError: eta=None
+            else: eta=None
+            if eta and r[1]=="delivered" and r[5]:
+                if day(r[5])<=eta: ontime+=1
+                else: late+=1
+            elif eta and r[1]!="delivered" and eta<today: overdue+=1
+            elif r[1]=="delivered": missing+=1
+            if r[6]:
+                key=(r[6],r[7]); a=totals.setdefault(key,[0,0,0]); a[0]+=1; a[1]+=int(r[8]); a[2]+=int(r[9])
+        if export=="csv":
+            buf=io.StringIO(); writer=csv.writer(buf,delimiter=";")
+            writer.writerow(["Sipariş","Durum","Çıkış","Varış","Tahmini teslim","Gerçek teslim","Para birimi","Maliyet türü","Gelir","Gider","Fark"])
+            for r in rows:
+                writer.writerow([safe_csv(v) for v in [r[0],STATES[r[1]],r[2],r[3],r[4],day(r[5]) if r[5] else "",r[6],r[7],money(r[8]) if r[6] else "",money(r[9]) if r[6] else "",money(r[8]-r[9]) if r[6] else ""]])
+            return Response("\ufeff"+buf.getvalue(),media_type="text/csv",headers={"Content-Disposition":"attachment; filename=logistics-report.csv","Cache-Control":"no-store"})
+        return render(request,"logistics_reports.html","logistics_reports",rows=rows[:100],total=len(rows),counts=counts,states=STATES,totals=sorted(totals.items()),money=money,day=day,ontime=ontime,late=late,overdue=overdue,missing=missing,start=lo.isoformat(),end=hi.isoformat())
+
+    @app.get(MAIL)
+    def mail(request:Request):
+        if not auth(request): return RedirectResponse("/admin/login",303)
+        with db() as conn:
+            tests=conn.execute("SELECT id,result,created_at FROM logistics_mail_tests ORDER BY created_at DESC,id DESC LIMIT 20").fetchall()
+            queue=conn.execute("SELECT COUNT(*) FROM b2b_mail").fetchone()[0]
+        return render(request,"logistics_mail.html","logistics_mail",tests=tests,queue=queue,configured=delivery.configured(),mailbox=delivery.MAILBOX)
+
+    @app.post(MAIL)
+    def test_mail(request:Request,csrf_token:str=Form(...)):
+        actor=require_user(request); verify_csrf(request,csrf_token)
+        if not delivery.configured(): raise HTTPException(409,"E-posta sağlayıcısı yapılandırılmamış.")
+        delivery.limit(db,request,"logistics-mail-test",2,600)
+        mid=secrets.token_hex(20)
+        try:
+            delivery.send(mid,delivery.MAILBOX,"Toprak Grup Global · Lojistik bildirim testi",
+                          "Bu, yönetim panelinden başlatılan bir test e-postasıdır. Gerçek sevkiyat veya ödeme işlemi değildir.\nTest: "+mid)
+            result="accepted"
+        except Exception:
+            result="failed"
+        with db() as conn:
+            conn.execute("INSERT INTO logistics_mail_tests(id,result) VALUES (%s,%s)",(mid,result))
+            conn.execute("INSERT INTO audit_log(actor,action,target) VALUES (%s,%s,%s)",(actor["username"],"logistics.mail."+result,mid))
+        return RedirectResponse(MAIL,303)

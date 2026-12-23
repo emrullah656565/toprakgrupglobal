@@ -90,6 +90,20 @@ def notify(conn, key, state, oid=""):
         queue(conn, row[0], state, row[1], oid)
 
 
+LOGISTICS_TITLES={
+    "logistics_update":{"tr":"Sevkiyat güncellendi","en":"Shipment updated","fa":"محموله به‌روزرسانی شد","ar":"تم تحديث الشحنة"},
+    "logistics_document":{"tr":"Yeni taşıma belgesi","en":"New shipment document","fa":"سند حمل جدید","ar":"وثيقة شحن جديدة"},
+}
+
+def logistics_notify(conn,oid,kind):
+    # Only verified owner; no location, private notes, or documents in email.
+    row=conn.execute("""SELECT i.email,i.lang FROM b2b_identity i
+        JOIN b2b_customer_requests c ON c.email=i.email JOIN b2b_orders o ON o.token_hash=c.token_hash
+        WHERE o.order_id=%s AND i.verified=1""",(oid,)).fetchone()
+    if row:
+        queue(conn,row[0],kind,row[1] if row[1] in LOGISTICS_TITLES[kind] else "tr",oid)
+
+
 def consume(conn, secret, token, kind):
     mid, _, mac = token.partition(".")
     if (
@@ -200,7 +214,7 @@ def drain(db, secret):
                 continue
         base = "https://toprak-grup-admin.onrender.com/b2b/"
         staff = kind.startswith("staff_")
-        title = "Talebiniz alındı" if kind == "guest_received" else TEXT[kind.removeprefix("staff_")][lang]
+        title = (LOGISTICS_TITLES[kind][lang] if kind in LOGISTICS_TITLES else "Talebiniz alındı" if kind == "guest_received" else TEXT[kind.removeprefix("staff_")][lang])
         if staff:
             is_rfq = detail.startswith("rfq:")
             section = "/orders" if detail and not is_rfq else ""
@@ -230,6 +244,9 @@ def drain(db, secret):
                         f"Teslim şekli: {clean(terms, 30)}\n\n"
                         "Teklif yönetimi: https://toprak-grup-admin.onrender.com/admin/b2b"
                     )
+        elif kind in LOGISTICS_TITLES:
+            section = "tracking" if kind=="logistics_update" else "documents"
+            body = f"{detail} · {title}\n{base}logistics/{section}?"+urlencode({"order_id":detail,"lang":lang})
         elif kind == "guest_received":
             body = ("Toprak Grup Global teklif talebiniz alınmıştır. "
                     "Talebiniz incelendikten sonra sizinle iletişime geçilecektir. "
@@ -276,3 +293,4 @@ def install_worker(app, db, secret):
         if task:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
+
