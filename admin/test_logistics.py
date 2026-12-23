@@ -100,3 +100,35 @@ class LogisticsTest(unittest.TestCase):
                     self.assertEqual(conn.execute("SELECT COUNT(*) FROM b2b_events WHERE order_id=%s AND status='delivered'",(oid,)).fetchone()[0],1)
                     self.assertEqual(conn.execute("SELECT COUNT(*) FROM logistics_tracking_events WHERE order_id=%s",(oid,)).fetchone()[0],7)
                 self.assertIn("TEST Mersin",admin.get(ROOT).text)
+
+                # CMR draft and print remain private, and no false signature/document is generated.
+                from logistics_extra import CMR,REPORT,MAIL
+                draft_url=CMR+"?order_id="+oid
+                self.assertEqual(stranger.get(draft_url,follow_redirects=False).status_code,303)
+                self.assertIn("CMR",admin.get(draft_url).text)
+                draft=post(admin,CMR,source=draft_url,order_id=oid,sender="Test sender",consignee="Test receiver",carrier="Test carrier",cargo="<script>cargo</script>")
+                self.assertEqual(draft.status_code,303)
+                saved=draft.headers["location"]
+                self.assertIn("Test sender",admin.get(saved).text)
+                printed=admin.get(saved+"&print_view=1")
+                self.assertIn("TASLAK",printed.text)
+                self.assertIn("&lt;script&gt;cargo&lt;/script&gt;",printed.text)
+                self.assertEqual(stranger.get(saved+"&print_view=1",follow_redirects=False).status_code,303)
+                # POD upload, notification queues and four-language route links.
+                with patch.object(delivery,"configured",return_value=True):
+                    self.assertEqual(admin.post(path,data=dict(params,kind="POD"),files={"file":("pod.pdf",pdf,"application/pdf")},follow_redirects=False).status_code,303)
+                    self.assertEqual(admin.post(ROOT,data=milestone("note",loc="TEST Mersin"),follow_redirects=False).status_code,303)
+                    with app.db() as conn:
+                        kinds=conn.execute("SELECT kind FROM b2b_mail WHERE email=%s",("freight@example.com",)).fetchall()
+                    self.assertIn(("logistics_document",),kinds)
+                    self.assertIn(("logistics_update",),kinds)
+                    with patch.object(delivery,"send") as send:
+                        self.assertEqual(post(admin,MAIL,source=MAIL).status_code,303)
+                        self.assertEqual(send.call_args.args[1],delivery.MAILBOX)
+                        self.assertIn("Sağlayıcı kabul etti",admin.get(MAIL).text)
+                for lang in ("tr","en","fa","ar"):
+                    self.assertIn("https://www.google.com/maps/dir/?api=1",user.get(customer_tracking+"&lang="+lang).text)
+                self.assertEqual(stranger.get(REPORT,follow_redirects=False).status_code,303)
+                self.assertIn(oid,admin.get(REPORT).text)
+                self.assertIn(oid,admin.get(REPORT+"?export=csv").text)
+                self.assertEqual(admin.get(REPORT+"?start=2026-01-01&end=2027-12-30").status_code,400)
