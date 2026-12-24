@@ -4,6 +4,7 @@ import io
 import json
 import re
 import secrets
+from starlette.concurrency import run_in_threadpool
 from urllib.parse import urlencode
 from fastapi import Form, File, UploadFile, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -40,24 +41,47 @@ def current_mark(conn,draft_id,order_id,revision):
     row=conn.execute("SELECT role,image FROM logistics_cmr_visual_marks WHERE draft_id=%s AND order_id=%s AND revision=%s",(draft_id,order_id,revision)).fetchone()
     return (row[0],bytes(row[1])) if row else None
 
+MAX_UPLOAD=10*1024*1024
+MAX_STORED=2*1024*1024
+MAX_PIXELS=40_000_000
+MAX_EDGE=2000
+
+def normalize_png(raw):
+    # Preserve the actual photographed mark and orientation. Never infer or
+    # recreate faded letters; downscale only and strip EXIF metadata.
+    try:
+        with Image.open(io.BytesIO(raw)) as source:
+            if source.format not in ("PNG","JPEG") or source.width*source.height>MAX_PIXELS or max(source.size)>10000:
+                raise ValueError()
+            if getattr(source,"n_frames",1)!=1: raise ValueError()
+            source.thumbnail((MAX_EDGE,MAX_EDGE),Image.Resampling.LANCZOS)
+            oriented=ImageOps.exif_transpose(source)
+            mode="RGBA" if "A" in oriented.getbands() or "transparency" in oriented.info else "RGB"
+            image=oriented.convert(mode)
+            image.info.clear()
+            # Large photographic PNGs can expand; keep shrinking until safely
+            # within the existing per-document storage and rendering budget.
+            for _ in range(10):
+                buf=io.BytesIO()
+                image.save(buf,format="PNG",optimize=True)
+                if buf.tell()<=MAX_STORED:
+                    return buf.getvalue()
+                image.thumbnail((max(1,int(image.width*.8)),max(1,int(image.height*.8))),Image.Resampling.LANCZOS)
+            raise ValueError()
+    except (UnidentifiedImageError,OSError,ValueError,Image.DecompressionBombError):
+        raise HTTPException(400,"Geçerli, tek kareli PNG veya JPEG görseli yükleyin (en fazla 40 megapiksel).")
+
 async def validated_png(upload):
     if not upload or not upload.filename: return None
-    raw=await upload.read(1024*1024+1)
-    if not raw or len(raw)>1024*1024:
-        raise HTTPException(400,"PNG veya JPEG dosyası en fazla 1 MB olmalıdır.")
-    try:
-        with Image.open(io.BytesIO(raw)) as img:
-            if img.format not in ("PNG","JPEG") or not (1 <= img.width <= 2000 and 1 <= img.height <= 2000):
-                raise ValueError()
-            if getattr(img,"n_frames",1)!=1: raise ValueError()
-            img=ImageOps.exif_transpose(img).convert("RGBA")
-            buf=io.BytesIO(); img.save(buf,format="PNG",optimize=True)
-            if buf.tell()>2*1024*1024: raise ValueError()
-            return buf.getvalue()
-    except (UnidentifiedImageError,OSError,ValueError,Image.DecompressionBombError):
-        raise HTTPException(400,"Geçerli, tek kareli PNG veya JPEG görseli yükleyin (en fazla 2000×2000 piksel).")
+    raw=await upload.read(MAX_UPLOAD+1)
+    if not raw or len(raw)>MAX_UPLOAD:
+        raise HTTPException(400,"PNG veya JPEG dosyası en fazla 10 MB olmalıdır.")
+    return await run_in_threadpool(normalize_png,raw)
 
 def install(app,db,csrf,verify_csrf,require_user,templates):
+    def render_profile(request,profile,error="",status_code=200):
+        return templates.TemplateResponse(request,"cmr_profile.html",dict(section="logistics_cmr",csrf=csrf(request),profile=profile,roles=ROLES,preview=uri(profile["image"]),error=error),status_code=status_code,headers={"Cache-Control":"no-store"})
+
     @app.get(PROFILE)
     def profile_page(request:Request):
         try: require_user(request)
@@ -65,7 +89,7 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
             if ex.status_code==401: return RedirectResponse("/admin/login",303)
             raise
         with db() as conn: profile=get_profile(conn)
-        return templates.TemplateResponse(request,"cmr_profile.html",dict(section="logistics_cmr",csrf=csrf(request),profile=profile,roles=ROLES,preview=uri(profile["image"])),headers={"Cache-Control":"no-store"})
+        return render_profile(request,profile)
 
     @app.post(PROFILE)
     async def save_profile(request:Request,csrf_token:str=Form(...),company:str=Form(...,max_length=200),
@@ -74,9 +98,19 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
         actor=require_user(request); verify_csrf(request,csrf_token)
         company=company.strip(); address=address.strip()
         if not company or not address or (role and role not in ROLES): raise HTTPException(400,"Şirket unvanı, adresi ve geçerli rol gerekli.")
-        new_img=await validated_png(image)
-        if new_img and image_authorized!="yes": raise HTTPException(400,"Görseli kullanma yetkinizi onaylayın.")
-        if new_img and remove_image: raise HTTPException(400)
+        try:
+            if image and image.filename and image_authorized!="yes":
+                raise HTTPException(400,"Görseli kullanma yetkinizi onaylayın.")
+            if image and image.filename and remove_image:
+                raise HTTPException(400,"Aynı anda görsel yükleyip kaldıramazsınız.")
+            new_img=await validated_png(image)
+        except HTTPException as ex:
+            with db() as conn:
+                profile=get_profile(conn)
+            # Preserve entered values only if the saved profile version has not changed.
+            if profile["revision"]==revision:
+                profile.update(company=company,address=address,role=role)
+            return render_profile(request,profile,str(ex.detail),ex.status_code)
         with db() as conn:
             old=get_profile(conn)
             if old["revision"]!=revision: raise HTTPException(409,"Profil değişmiş; sayfayı yeniden açın.")
