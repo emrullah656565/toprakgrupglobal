@@ -151,7 +151,7 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
             if not can_pdf:
                 raise HTTPException(400,"Bazı karakterler doğrudan PDF için desteklenmiyor. Yazdırılabilir taslağı açıp PDF olarak kaydedin.")
             return Response(make_pdf(FIELDS,values,ref,order_id),media_type="application/pdf",
-                            headers={"Content-Disposition":'attachment; filename="'+ref+'-taslak.pdf"',"Cache-Control":"no-store"})
+                            headers={"Content-Disposition":'attachment; filename="'+ref+'.pdf"',"Cache-Control":"no-store"})
         query=urlencode({"order_id":order_id,"draft_id":draft_id})
         return render(request,"logistics_cmr.html","logistics_cmr",listing=False,oid=order_id,fields=FIELDS,values=values,
                       revision=revision,draft_id=draft_id,print_view=print_view,mode=mode,ref=ref,query=query,can_pdf=can_pdf)
