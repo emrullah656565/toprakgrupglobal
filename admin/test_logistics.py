@@ -71,7 +71,23 @@ class LogisticsTest(unittest.TestCase):
                 image=image.getvalue()
                 params_profile=dict(csrf_token=token(admin,PROFILE),company="TEST Şirket",address="Van, Türkiye",role="sender")
                 self.assertEqual(admin.post(PROFILE,data=params_profile,files={"image":("test.png",image,"image/png")},follow_redirects=False).status_code,400)
-                self.assertEqual(admin.post(PROFILE,data={**params_profile,"image_authorized":"yes"},files={"image":("test.png",image,"image/png")},follow_redirects=False).status_code,303)
+                bad=admin.post(PROFILE,data={**params_profile,"image_authorized":"yes"},files={"image":("invalid.jpg",b"invalid","image/jpeg")},follow_redirects=False)
+                self.assertEqual(bad.status_code,400)
+                self.assertIn("Dosyayı yeniden seçip kaydedin.",bad.text)
+                self.assertIn("TEST Şirket",bad.text)
+                # Typical high-resolution mobile JPEG, larger than the old limit.
+                photo=io.BytesIO()
+                Image.frombytes("RGB",(2300,1200),os.urandom(2300*1200*3)).save(photo,format="JPEG",quality=95)
+                photo=photo.getvalue()
+                self.assertGreater(len(photo),1024*1024)
+                self.assertEqual(admin.post(PROFILE,data={**params_profile,"image_authorized":"yes"},files={"image":("phone.jpg",photo,"image/jpeg")},follow_redirects=False).status_code,303)
+                with app.db() as conn:
+                    stored=bytes(conn.execute("SELECT image FROM logistics_cmr_profile WHERE id=1").fetchone()[0])
+                self.assertLessEqual(len(stored),2*1024*1024)
+                with Image.open(io.BytesIO(stored)) as resized:
+                    self.assertEqual(resized.format,"PNG")
+                    self.assertLessEqual(max(resized.size),2000)
+
                 self.assertIn("data:image/png;base64,",admin.get(PROFILE).text)
                 self.assertIn("TEST Şirket",admin.get(new_url).text)
                 self.assertIn("Van, Türkiye",admin.get(new_url).text)
