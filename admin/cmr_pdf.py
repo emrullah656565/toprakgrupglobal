@@ -40,12 +40,12 @@ def make_pdf(fields,values,reference,order_id="",mark=None):
         cell=[para(heading,label)]
         if mark and role==mark[0]:
             image=Image(BytesIO(mark[1]))
-            scale=min(110/image.imageWidth,40/image.imageHeight)
+            scale=min((doc.width/3-16)/image.imageWidth,76/image.imageHeight)
             image.drawWidth=image.imageWidth*scale; image.drawHeight=image.imageHeight*scale
             cell.extend([Spacer(1,3),image])
         boxes.append(cell)
     sig=Table([boxes],
-              colWidths=[doc.width/3]*3,rowHeights=[82 if mark else 68])
+              colWidths=[doc.width/3]*3,rowHeights=[116 if mark else 68])
     sig.setStyle(TableStyle([("GRID",(0,0),(-1,-1),.6,colors.HexColor("#B8C2CC")),("VALIGN",(0,0),(-1,-1),"TOP"),("TOPPADDING",(0,0),(-1,-1),8)]))
     story.append(KeepTogether([sig]))
     def footer(c,d):

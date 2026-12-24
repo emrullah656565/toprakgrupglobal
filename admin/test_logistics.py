@@ -7,6 +7,34 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 class LogisticsTest(unittest.TestCase):
+    def test_print_stamp_preserves_original_and_crops_blue_ink(self):
+        from io import BytesIO
+        from PIL import Image, ImageDraw
+        from cmr_mark_display import print_stamp
+        image=Image.new("RGB",(1000,1300),(184,177,158))
+        draw=ImageDraw.Draw(image)
+        draw.rectangle((0,0,999,120),fill=(140,45,35))
+        for y in (600,630,660):
+            for x in range(180,820,30):
+                draw.rectangle((x,y,x+16,y+13),fill=(65,78,134))
+        raw=BytesIO()
+        image.save(raw,"PNG")
+        original=raw.getvalue()
+        result=print_stamp(original)
+        self.assertNotEqual(result, original)
+        with Image.open(BytesIO(result)) as display:
+            self.assertLess(display.width,800)
+            self.assertLess(display.height,200)
+            self.assertGreaterEqual(min(display.getpixel((0,0))),245)
+            self.assertTrue(any(b>r+40 and b>g+30 for r,g,b in display.getdata()))
+        with Image.open(BytesIO(original)) as stored:
+            self.assertEqual(stored.size,(1000,1300))
+            self.assertEqual(stored.getpixel((0,0)),(140,45,35))
+        # Do not guess a crop for monochrome or unrecognized art.
+        gray=BytesIO()
+        image.convert("L").save(gray,"PNG")
+        self.assertEqual(print_stamp(gray.getvalue()),gray.getvalue())
+
     def test_freight_offer_order_documents(self):
         import app, delivery, payments
         with tempfile.TemporaryDirectory() as d:
@@ -118,6 +146,11 @@ class LogisticsTest(unittest.TestCase):
                 printed=admin.get(document+"&print_view=1").text
                 self.assertIn("data:image/png;base64,",printed)
                 self.assertIn("Güvenli elektronik imza değildir",printed)
+                self.assertIn("Orijinal kaşeyi göster",printed)
+                original_print=admin.get(document+"&print_view=1&original_mark=1").text
+                self.assertIn("İyileştirilmiş kaşe",original_print)
+                self.assertIn("data:image/png;base64,",original_print)
+                self.assertTrue(admin.get(document+"&pdf=1&original_mark=1").content.startswith(b"%PDF-"))
                 self.assertTrue(admin.get(document+"&pdf=1").content.startswith(b"%PDF-"))
                 self.assertEqual(post(admin,mark_url,source=document,**mark_data).status_code,409)
                 # Editing invalidates the mark without attaching it to the new version.

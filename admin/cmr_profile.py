@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 from fastapi import Form, File, UploadFile, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
+from cmr_mark_display import print_stamp
 
 ROOT="/admin/logistics/cmr"
 PROFILE=ROOT+"/profile"
@@ -84,7 +85,7 @@ async def validated_png(upload):
 
 def install(app,db,csrf,verify_csrf,require_user,templates):
     def render_profile(request,profile,error="",status_code=200):
-        return templates.TemplateResponse(request,"cmr_profile.html",dict(section="logistics_cmr",csrf=csrf(request),profile=profile,roles=ROLES,preview=uri(profile["image"]),error=error),status_code=status_code,headers={"Cache-Control":"no-store"})
+        return templates.TemplateResponse(request,"cmr_profile.html",dict(section="logistics_cmr",csrf=csrf(request),profile=profile,roles=ROLES,preview=uri(profile["image"]),print_preview=uri(print_stamp(profile["image"])),error=error),status_code=status_code,headers={"Cache-Control":"no-store"})
 
     @app.get(PROFILE)
     def profile_page(request:Request):

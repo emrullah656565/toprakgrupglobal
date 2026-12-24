@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block content %}
-<div class="ops"><link rel="stylesheet" href="/admin/static/logistics-cmr.css">
+<div class="ops"><link rel="stylesheet" href="/admin/static/logistics-cmr.css?v=3">
 {% if listing %}
 <div class="page-head"><div><h1>CMR İşlemleri</h1><p>Teklif veya sipariş gerektirmeden taşıma senedi hazırlayın.</p></div><a class="button primary" href="?new=1">+ Yeni CMR oluştur</a><a class="button" href="/admin/logistics/cmr/profile">Şirket ve imza ayarları</a></div>
 <section class="panel"><h2>Kayıtlı CMR taslakları</h2>
@@ -8,7 +8,7 @@
 {% else %}
 <div class="page-head no-print"><div><h1>{{'CMR taslağı' if draft_id else 'Yeni CMR oluştur'}}</h1><p>{{ref or 'Yeni kayıt'}} · {{oid~' · '~mode if oid else 'Bağımsız taşıma belgesi'}}</p></div><nav class="ops-nav"><a class="button" href="/admin/logistics/cmr">Tüm CMR kayıtları</a>{% if oid %}<a class="button" href="/admin/logistics/documents?order_id={{oid}}">Sipariş belgeleri</a>{% endif %}</nav></div>
 {% if print_view %}
-<div class="ops-nav no-print"><a class="button" href="?{{query}}">Düzenle</a>{% if can_pdf %}<a class="button primary" href="?{{query}}&amp;pdf=1">PDF indir</a>{% endif %}<button class="button" type="button" id="cmr-print-button">Yazdır / PDF olarak kaydet</button></div>
+<div class="ops-nav no-print"><a class="button" href="?{{query}}">Düzenle</a>{% if can_pdf %}<a class="button primary" href="?{{query}}&amp;pdf=1">PDF indir</a>{% endif %}{% if mark %}<a class="button" href="?{{mark_toggle_query}}">{{"İyileştirilmiş kaşe" if original_mark else "Orijinal kaşeyi göster"}}</a>{% endif %}<button class="button" type="button" id="cmr-print-button">Yazdır / PDF olarak kaydet</button></div>
 <script src="/admin/static/cmr-print.js" defer></script><p class="no-print">Tarayıcının yazdırma ekranından PDF olarak kaydedebilirsiniz.{% if not can_pdf %} Bu taslakta doğrudan PDF üretimiyle desteklenmeyen karakterler var; doğru görünüm için tarayıcıdan yazdırın.{% endif %}</p>
 <article class="cmr-print"><h1>CMR / CONSIGNMENT NOTE</h1><p>Belge referansı: {{ref}}{% if oid %} · Sipariş: {{oid}}{% endif %}</p><p>{% if mark %}Şirket kaşe/imza görseli eklenmiştir. Güvenli elektronik imza değildir; taraflarca doğrulanmalıdır.{% else %}İmzasız çalışma nüshası. Taraflarca doğrulanmalı; resmî veya imzalı CMR yerine geçmez.{% endif %}</p><dl>{% for k,label in fields %}<div><dt>{{label}}</dt><dd dir="auto">{{values.get(k,'') or '—'}}</dd></div>{% endfor %}</dl><div class="cmr-signatures">{% for role,heading in [('sender','Gönderici imza alanı'),('carrier','Taşıyıcı imza alanı'),('consignee','Alıcı / teslim tarihi ve imza alanı')] %}<div>{{heading}}{% if mark==role %}<img class="cmr-mark-preview" src="{{mark_uri}}" alt="Şirket kaşe/imza görseli">{% endif %}</div>{% endfor %}</div></article>
 {% else %}
