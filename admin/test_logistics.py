@@ -60,6 +60,43 @@ class LogisticsTest(unittest.TestCase):
                 with app.db() as conn:
                     self.assertEqual(conn.execute("SELECT COUNT(*) FROM logistics_cmr_standalone").fetchone()[0],2)
                     self.assertEqual(conn.execute("SELECT COUNT(*) FROM b2b_orders").fetchone()[0],0)
+                # Private company profile, reusable image, explicit per-version placement.
+                from cmr_profile import PROFILE
+                import io
+                from PIL import Image
+                self.assertEqual(stranger.get(PROFILE,follow_redirects=False).status_code,303)
+                self.assertIn("TOPRAK GRUP GLOBAL",admin.get(PROFILE).text)
+                image=io.BytesIO()
+                Image.new("RGB",(40,20),"navy").save(image,format="PNG")
+                image=image.getvalue()
+                params_profile=dict(csrf_token=token(admin,PROFILE),company="TEST Şirket",address="Van, Türkiye",role="sender")
+                self.assertEqual(admin.post(PROFILE,data=params_profile,files={"image":("test.png",image,"image/png")},follow_redirects=False).status_code,400)
+                self.assertEqual(admin.post(PROFILE,data={**params_profile,"image_authorized":"yes"},files={"image":("test.png",image,"image/png")},follow_redirects=False).status_code,303)
+                self.assertIn("data:image/png;base64,",admin.get(PROFILE).text)
+                self.assertIn("TEST Şirket",admin.get(new_url).text)
+                self.assertIn("Van, Türkiye",admin.get(new_url).text)
+                self.assertNotIn("data:image/png;base64,",stranger.get(PROFILE,follow_redirects=False).text)
+                result=post(admin,CMR,source=new_url,sender="TEST Şirket\nVan, Türkiye",consignee="TEST Alıcı",carrier="TEST Nakliyeci",plate="TEST PROFILE")
+                self.assertEqual(result.status_code,303)
+                document=result.headers["location"]
+                with app.db() as conn:
+                    did,rev=conn.execute("SELECT id,revision FROM logistics_cmr_standalone WHERE fields LIKE %s",("%TEST PROFILE%",)).fetchone()
+                    profile_rev=conn.execute("SELECT revision FROM logistics_cmr_profile WHERE id=1").fetchone()[0]
+                mark_url=CMR+"/visual-mark"
+                mark_data=dict(draft_id=did,revision=rev,profile_revision=profile_rev,role="sender",confirm="yes")
+                self.assertNotIn("data:image/png;base64,",admin.get(document+"&print_view=1").text)
+                self.assertEqual(stranger.post(mark_url,data={**mark_data,"csrf_token":token(admin,document)}).status_code,401)
+                self.assertEqual(post(admin,mark_url,source=document,**dict(mark_data,role="carrier")).status_code,400)
+                self.assertEqual(post(admin,mark_url,source=document,**dict(mark_data,confirm="")).status_code,400)
+                self.assertEqual(post(admin,mark_url,source=document,**mark_data).status_code,303)
+                printed=admin.get(document+"&print_view=1").text
+                self.assertIn("data:image/png;base64,",printed)
+                self.assertIn("Güvenli elektronik imza değildir",printed)
+                self.assertTrue(admin.get(document+"&pdf=1").content.startswith(b"%PDF-"))
+                self.assertEqual(post(admin,mark_url,source=document,**mark_data).status_code,409)
+                # Editing invalidates the mark without attaching it to the new version.
+                self.assertEqual(post(admin,CMR,source=document,draft_id=did,revision=rev,sender="TEST Şirket\nVan, Türkiye",consignee="TEST Alıcı",carrier="TEST Nakliyeci",plate="TEST EDIT").status_code,303)
+                self.assertNotIn("data:image/png;base64,",admin.get(document+"&print_view=1").text)
                 data=dict(company="TEST freight",email="spoof@example.com",origin="Van",destination="Mersin",cargo="Steel <script>",weight="24000",volume="60",packages="12",mode="FTL",equipment="Truck",terms="FCA")
                 self.assertEqual(user.post("/b2b/logistics",data={**data,"csrf_token":"bad"}).status_code,403)
                 self.assertEqual(post(user,"/b2b/logistics",**dict(data,weight="NaN")).status_code,400)

@@ -15,6 +15,7 @@ from fastapi import Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, Response
 import delivery
 from cmr_pdf import supported as pdf_supported, make_pdf
+import cmr_profile
 from logistics_ops import money, STATES
 
 REPORT="/admin/logistics/reports"
@@ -60,8 +61,11 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
             conn.execute("""CREATE TABLE IF NOT EXISTS logistics_cmr_standalone(
                 id TEXT PRIMARY KEY, fields TEXT NOT NULL, revision TEXT NOT NULL,
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+            cmr_profile.init(conn)
             conn.execute("""CREATE TABLE IF NOT EXISTS logistics_mail_tests(
                 id TEXT PRIMARY KEY, result TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
+
+    cmr_profile.install(app,db,csrf,verify_csrf,require_user,templates)
 
     def deploy_probe():
         # One authorized test, only on the existing production service. The DB
@@ -128,6 +132,7 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
                     ) AS all_drafts ORDER BY updated_at DESC,id LIMIT 31 OFFSET %s""",((p-1)*30,)).fetchall()
                 drafts=[(d[0],d[1],json.loads(d[2]),d[3],cmr_ref(d[0])) for d in records[:30]]
                 return render(request,"logistics_cmr.html","logistics_cmr",listing=True,drafts=drafts,p=p,more=len(records)>30)
+            profile=cmr_profile.get_profile(conn)
             mode=""
             values={}
             revision=""
@@ -145,16 +150,19 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
                 revision=draft[1]
             elif print_view or pdf:
                 raise HTTPException(400)
+            elif profile["role"] in cmr_profile.ROLES:
+                values[profile["role"]]=cmr_profile.company_text(profile)
+            mark=cmr_profile.current_mark(conn,draft_id,order_id,revision)
         ref=cmr_ref(draft_id) if draft_id else ""
         can_pdf=bool(draft_id) and pdf_supported([*values.values(),ref,order_id])
         if pdf:
             if not can_pdf:
                 raise HTTPException(400,"Bazı karakterler doğrudan PDF için desteklenmiyor. Yazdırılabilir taslağı açıp PDF olarak kaydedin.")
-            return Response(make_pdf(FIELDS,values,ref,order_id),media_type="application/pdf",
+            return Response(make_pdf(FIELDS,values,ref,order_id,mark=mark),media_type="application/pdf",
                             headers={"Content-Disposition":'attachment; filename="'+ref+'.pdf"',"Cache-Control":"no-store"})
         query=urlencode({"order_id":order_id,"draft_id":draft_id})
         return render(request,"logistics_cmr.html","logistics_cmr",listing=False,oid=order_id,fields=FIELDS,values=values,
-                      revision=revision,draft_id=draft_id,print_view=print_view,mode=mode,ref=ref,query=query,can_pdf=can_pdf)
+                      revision=revision,draft_id=draft_id,print_view=print_view,mode=mode,ref=ref,query=query,can_pdf=can_pdf,profile=profile,company_text=cmr_profile.company_text(profile),roles=cmr_profile.ROLES,mark=mark[0] if mark else None,mark_uri=cmr_profile.uri(mark[1]) if mark else "")
 
     @app.post(CMR)
     async def save_cmr(request:Request,csrf_token:str=Form(...),order_id:str=Form("",max_length=64),draft_id:str=Form("",max_length=32),revision:str=Form("",max_length=32)):
