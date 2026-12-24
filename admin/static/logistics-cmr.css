@@ -5,3 +5,20 @@
 .cmr-upload-error{border:1px solid #c75c59;background:#fff2f1;color:#922c28;padding:12px;border-radius:8px;font-weight:600}
 
 .cmr-mark-print-profile{display:block;width:100%;max-width:360px;height:110px;object-fit:contain;object-position:left center;background:white;margin:8px 0}
+/* A4 CMR: numbered trilingual boxes with separate party confirmation areas. */
+.cmr-sheet{font-family:CMRDejaVu,Arial,sans-serif;max-width:210mm;margin:16px auto;padding:8mm;font-size:11px;line-height:1.3;border:1px solid #a7b4bd;box-sizing:border-box}
+@font-face{font-family:CMRDejaVu;src:url('/admin/static/cmr-font.ttf') format('truetype');font-display:swap}
+.cmr-sheet-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}
+.cmr-sheet-head h1{font-size:19px;line-height:1.15;margin:4px 0;color:#142c42}
+.cmr-reference{display:flex;flex-flow:column;align-items:flex-end;text-align:right;word-break:break-word}
+.cmr-reference strong{font-size:12px;color:#142c42}.cmr-notices{font-size:9px;line-height:1.25;margin-bottom:8px}
+.cmr-notices p{margin:3px 0}.cmr-box-row{display:grid;border-left:1px solid #7890a3;border-top:1px solid #7890a3;break-inside:avoid}
+.cmr-box-row:last-child{border-bottom:1px solid #7890a3}.cmr-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.cmr-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.cmr-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cmr-box{padding:5px;min-width:0;min-height:54px;border-right:1px solid #7890a3;box-sizing:border-box}
+.cmr-box-label{display:flex;gap:5px;color:#203a50;font-size:9px;line-height:1.25}.cmr-box-label b{font-size:12px;min-width:15px}.cmr-box-label span{display:block}
+.cmr-box-value{font-size:11px;margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.cmr-secondary-label{font-size:9px;margin-top:5px;color:#203a50}.cmr-sign-row .cmr-box{min-height:120px}
+.cmr-sign-row .cmr-mark-preview{width:100%;height:26mm;max-width:100%;max-height:none;object-fit:contain;margin:5px auto 0}
+.cmr-form-label{display:block;font-size:.8em;font-weight:400;color:#52677b;margin:3px 0}
+@media screen and (max-width:600px){.cmr-sheet{padding:10px}.cmr-sheet-head{flex-direction:column}.cmr-reference{align-items:flex-start;text-align:left}.cmr-box-row{grid-template-columns:1fr}.cmr-box + .cmr-box{border-top:1px solid #7890a3}}
+@page{size:A4 portrait;margin:9mm}
+@media print{.cmr-sheet{width:100%;max-width:none;padding:0;margin:0;border:0;font-size:10px}.cmr-sheet-head{margin-bottom:6px}.cmr-sheet-head h1{font-size:16px}.cmr-notices{font-size:8px}.cmr-box{min-height:44px;padding:4px}.cmr-box-label{font-size:8px}.cmr-box-value{font-size:10px}.cmr-sign-row .cmr-box{min-height:100px}}

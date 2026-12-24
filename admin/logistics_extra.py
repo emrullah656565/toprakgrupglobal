@@ -23,15 +23,7 @@ REPORT="/admin/logistics/reports"
 CMR="/admin/logistics/cmr"
 MAIL="/admin/logistics/mail"
 TZ=ZoneInfo("Europe/Istanbul")
-FIELDS=(
-    ("sender","Gönderici / adres"),("consignee","Alıcı / adres"),("carrier","Taşıyıcı / adres"),
-    ("issue","Düzenleme yeri ve tarihi"),("collection","Teslim alma yeri ve tarihi"),
-    ("destination","Teslim yeri / adres"),("cargo","Yük tanımı ve ambalaj türü"),
-    ("packages","Koli adedi / işaret ve numaralar"),("weight","Brüt ağırlık (kg) / diğer miktar"),
-    ("plate","Araç / dorse plakası"),("documents","Ekli belgeler"),
-    ("charges","Taşıma ücretleri / ödeme koşulları"),("customs","Gümrük ve diğer talimatlar"),
-    ("remarks","Çekinceler ve ek açıklamalar"),
-)
+from cmr_layout import FIELDS, BOXES, ROWS, PLATE_LABEL, TITLE, NOTICE_MARK, NOTICE_UNSIGNED, CONVENTION
 
 def day(v):
     if isinstance(v,str):
@@ -164,7 +156,7 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
             return Response(make_pdf(FIELDS,values,ref,order_id,mark=mark),media_type="application/pdf",
                             headers={"Content-Disposition":'attachment; filename="'+ref+'.pdf"',"Cache-Control":"no-store"})
         query=urlencode({"order_id":order_id,"draft_id":draft_id,**({"original_mark":1} if original_mark else {})})
-        return render(request,"logistics_cmr.html","logistics_cmr",listing=False,oid=order_id,fields=FIELDS,values=values,
+        return render(request,"logistics_cmr.html","logistics_cmr",listing=False,oid=order_id,fields=FIELDS,values=values,boxes=BOXES,rows=ROWS,plate_label=PLATE_LABEL,cmr_title=TITLE,cmr_notice=NOTICE_MARK if mark else NOTICE_UNSIGNED,cmr_convention=CONVENTION,
                       revision=revision,draft_id=draft_id,print_view=print_view,mode=mode,ref=ref,query=query,can_pdf=can_pdf,original_mark=original_mark,mark_toggle_query=urlencode({"order_id":order_id,"draft_id":draft_id,"print_view":1,"original_mark":0 if original_mark else 1}),profile=profile,company_text=cmr_profile.company_text(profile),roles=cmr_profile.ROLES,matching_roles=[k for k in cmr_profile.ROLES if cmr_profile.same_company(values.get(k,""),profile)],mark=mark[0] if mark else None,mark_uri=cmr_profile.uri(mark[1]) if mark else "")
 
     @app.post(CMR)
