@@ -44,7 +44,10 @@ class LogisticsTest(unittest.TestCase):
                 self.assertTrue(standalone_pdf.content.startswith(b"%PDF-"))
                 self.assertIn("attachment",standalone_pdf.headers["content-disposition"])
                 self.assertEqual(stranger.get(standalone+"&pdf=1",follow_redirects=False).status_code,303)
-                self.assertIn("TASLAK",admin.get(standalone+"&print_view=1").text)
+                self.assertNotIn("taslak",standalone_pdf.headers["content-disposition"].lower())
+                standalone_print=admin.get(standalone+"&print_view=1").text
+                self.assertIn("CMR / CONSIGNMENT NOTE</h1>",standalone_print)
+                self.assertIn("İmzasız çalışma nüshası",standalone_print)
                 with app.db() as conn:
                     did,rev=conn.execute("SELECT id,revision FROM logistics_cmr_standalone").fetchone()
                     self.assertEqual(conn.execute("SELECT COUNT(*) FROM b2b_orders").fetchone()[0],0)
@@ -145,7 +148,8 @@ class LogisticsTest(unittest.TestCase):
                 self.assertIn(oid,admin.get(CMR).text)
                 self.assertIn("65 XYZ 123",admin.get(CMR).text)
                 printed=admin.get(saved+"&print_view=1")
-                self.assertIn("TASLAK",printed.text)
+                self.assertIn("CMR / CONSIGNMENT NOTE</h1>",printed.text)
+                self.assertIn("İmzasız çalışma nüshası",printed.text)
                 self.assertIn("&lt;script&gt;cargo&lt;/script&gt;",printed.text)
                 self.assertEqual(stranger.get(saved+"&print_view=1",follow_redirects=False).status_code,303)
                 # POD upload, notification queues and four-language route links.

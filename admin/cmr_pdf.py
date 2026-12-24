@@ -28,8 +28,8 @@ def make_pdf(fields,values,reference,order_id=""):
     def para(v,style=body):
         return Paragraph(escape(str(v)).replace("\r\n","\n").replace("\r","\n").replace("\n","<br/>"),style)
     doc=SimpleDocTemplate(buf,pagesize=A4,leftMargin=36,rightMargin=36,topMargin=36,bottomMargin=42,
-                          title="CMR TASLAK - "+reference,author="Toprak Grup Global")
-    story=[para("TOPRAK GRUP GLOBAL",label),para("CMR / CONSIGNMENT NOTE — TASLAK",title),
+                          title="CMR - "+reference,author="Toprak Grup Global")
+    story=[para("TOPRAK GRUP GLOBAL",label),para("CMR / CONSIGNMENT NOTE",title),
            para("Belge referansı: "+reference+(" · Sipariş: "+order_id if order_id else "")),
            Spacer(1,6),para("İmzasız çalışma nüshası. Taraflarca doğrulanmalı; resmî veya imzalı CMR yerine geçmez.",label),Spacer(1,10)]
     for key,name in fields:
@@ -41,7 +41,7 @@ def make_pdf(fields,values,reference,order_id=""):
     story.append(KeepTogether([sig]))
     def footer(c,d):
         c.saveState(); c.setFont(FONT,8); c.setFillColor(muted)
-        c.drawString(36,23,reference+" · TASLAK")
+        c.drawString(36,23,reference)
         c.drawRightString(A4[0]-36,23,str(d.page))
         c.restoreState()
     doc.build(story,onFirstPage=footer,onLaterPages=footer)
