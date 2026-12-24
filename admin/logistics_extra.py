@@ -16,6 +16,7 @@ from fastapi.responses import RedirectResponse, Response
 import delivery
 from cmr_pdf import supported as pdf_supported, make_pdf
 import cmr_profile
+from cmr_mark_display import print_stamp
 from logistics_ops import money, STATES
 
 REPORT="/admin/logistics/reports"
@@ -117,7 +118,7 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
 
     @app.get(CMR)
     def cmr(request:Request,order_id:str=Query("",max_length=64),draft_id:str=Query("",max_length=32),
-            print_view:int=Query(0,ge=0,le=1),new:int=Query(0,ge=0,le=1),pdf:int=Query(0,ge=0,le=1),
+            print_view:int=Query(0,ge=0,le=1),new:int=Query(0,ge=0,le=1),pdf:int=Query(0,ge=0,le=1),original_mark:int=Query(0,ge=0,le=1),
             p:int=Query(1,ge=1,le=100000)):
         if not auth(request):
             return RedirectResponse("/admin/login",303)
@@ -153,6 +154,8 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
             elif profile["role"] in cmr_profile.ROLES:
                 values[profile["role"]]=cmr_profile.company_text(profile)
             mark=cmr_profile.current_mark(conn,draft_id,order_id,revision)
+        if mark and (print_view or pdf) and not original_mark:
+            mark=(mark[0],print_stamp(mark[1]))
         ref=cmr_ref(draft_id) if draft_id else ""
         can_pdf=bool(draft_id) and pdf_supported([*values.values(),ref,order_id])
         if pdf:
@@ -160,9 +163,9 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
                 raise HTTPException(400,"Bazı karakterler doğrudan PDF için desteklenmiyor. Yazdırılabilir taslağı açıp PDF olarak kaydedin.")
             return Response(make_pdf(FIELDS,values,ref,order_id,mark=mark),media_type="application/pdf",
                             headers={"Content-Disposition":'attachment; filename="'+ref+'.pdf"',"Cache-Control":"no-store"})
-        query=urlencode({"order_id":order_id,"draft_id":draft_id})
+        query=urlencode({"order_id":order_id,"draft_id":draft_id,**({"original_mark":1} if original_mark else {})})
         return render(request,"logistics_cmr.html","logistics_cmr",listing=False,oid=order_id,fields=FIELDS,values=values,
-                      revision=revision,draft_id=draft_id,print_view=print_view,mode=mode,ref=ref,query=query,can_pdf=can_pdf,profile=profile,company_text=cmr_profile.company_text(profile),roles=cmr_profile.ROLES,matching_roles=[k for k in cmr_profile.ROLES if cmr_profile.same_company(values.get(k,""),profile)],mark=mark[0] if mark else None,mark_uri=cmr_profile.uri(mark[1]) if mark else "")
+                      revision=revision,draft_id=draft_id,print_view=print_view,mode=mode,ref=ref,query=query,can_pdf=can_pdf,original_mark=original_mark,mark_toggle_query=urlencode({"order_id":order_id,"draft_id":draft_id,"print_view":1,"original_mark":0 if original_mark else 1}),profile=profile,company_text=cmr_profile.company_text(profile),roles=cmr_profile.ROLES,matching_roles=[k for k in cmr_profile.ROLES if cmr_profile.same_company(values.get(k,""),profile)],mark=mark[0] if mark else None,mark_uri=cmr_profile.uri(mark[1]) if mark else "")
 
     @app.post(CMR)
     async def save_cmr(request:Request,csrf_token:str=Form(...),order_id:str=Form("",max_length=64),draft_id:str=Form("",max_length=32),revision:str=Form("",max_length=32)):
