@@ -153,6 +153,31 @@ with sync_playwright() as pw:
     submit(p, None, company=identity, destination="Van")
     a = page()
     submit(a, "/admin/login", username="demo", password="local-demo-pass-123")
+    # Independent CMR from the menu before a logistics order exists.
+    a.set_viewport_size({"width":375,"height":850})
+    a.goto(api+"/admin/logistics/cmr")
+    assert a.get_by_role("heading",name="CMR İşlemleri").is_visible()
+    a.get_by_role("link",name="+ Yeni CMR oluştur").click()
+    for name,value in {"sender":"TEST İstanbul","consignee":"TEST Alıcı","carrier":"TEST Nakliyeci","plate":"TEST 65","cargo":"Çelik boru"}.items():
+        a.locator("[name="+name+"]").fill(value)
+    with a.expect_navigation() as cmr_nav:
+        a.get_by_role("button",name="Taslağı kaydet").click()
+    assert cmr_nav.value.ok, (a.url,a.locator("body").inner_text()[:500])
+    a.get_by_role("link",name="PDF indir").wait_for(state="visible")
+    with a.expect_navigation() as print_nav:
+        a.get_by_role("link",name="Yazdırılabilir taslak").click()
+    assert print_nav.value.ok
+    a.locator(".cmr-print").wait_for(state="visible")
+    assert a.locator(".cmr-print").get_by_text("TEST 65").is_visible()
+    assert a.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    capture(a,"cmr-print-mobile")
+    for width in (375,1440):
+        a.set_viewport_size({"width":width,"height":850})
+        a.goto(api+"/admin/logistics/cmr")
+        assert a.get_by_text("TEST 65",exact=False).is_visible()
+        assert a.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        capture(a,"cmr-archive-"+str(width))
+    print("Independent CMR create, archive and mobile print OK")
     for width in (375, 1440):
         a.set_viewport_size({"width":width,"height":850})
         for view in ("shipments","carriers","vehicles","drivers"):

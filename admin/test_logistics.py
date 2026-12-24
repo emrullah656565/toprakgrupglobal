@@ -25,6 +25,38 @@ class LogisticsTest(unittest.TestCase):
                     self.assertEqual(post(client,"/b2b/login",email=email,password="freight-test-pass").status_code,303)
                 self.assertEqual(post(admin,"/admin/login",username="logadmin",password="logistics-admin-test").status_code,303)
                 self.assertEqual(stranger.get("/admin/logistics",follow_redirects=False).status_code,303)
+                # Standalone CMR on an empty logistics database; never creates an order.
+                from logistics_extra import CMR
+                self.assertIn("Yeni CMR oluştur",admin.get(CMR).text)
+                self.assertEqual(stranger.get(CMR,follow_redirects=False).status_code,303)
+                new_url=CMR+"?new=1"
+                self.assertIn("Bağımsız taşıma belgesi",admin.get(new_url).text)
+                fields=dict(sender="Şirket İstanbul",consignee="Test consignee",carrier="Test carrier",plate="65 ACT 147",cargo="Çelik boru",collection="Van",destination="Mersin")
+                self.assertEqual(admin.post(CMR,data={**fields,"csrf_token":"bad"}).status_code,403)
+                self.assertEqual(stranger.post(CMR,data={**fields,"csrf_token":token(admin,new_url)}).status_code,401)
+                result=post(admin,CMR,source=new_url,**fields)
+                self.assertEqual(result.status_code,303)
+                standalone=result.headers["location"]
+                self.assertIn("65 ACT 147",admin.get(CMR).text)
+                self.assertIn("Şirket İstanbul",admin.get(standalone).text)
+                standalone_pdf=admin.get(standalone+"&pdf=1")
+                self.assertEqual(standalone_pdf.status_code,200)
+                self.assertTrue(standalone_pdf.content.startswith(b"%PDF-"))
+                self.assertIn("attachment",standalone_pdf.headers["content-disposition"])
+                self.assertEqual(stranger.get(standalone+"&pdf=1",follow_redirects=False).status_code,303)
+                self.assertIn("TASLAK",admin.get(standalone+"&print_view=1").text)
+                with app.db() as conn:
+                    did,rev=conn.execute("SELECT id,revision FROM logistics_cmr_standalone").fetchone()
+                    self.assertEqual(conn.execute("SELECT COUNT(*) FROM b2b_orders").fetchone()[0],0)
+                result=post(admin,CMR,source=standalone,draft_id=did,revision=rev,**dict(fields,plate="65 XYZ 123"))
+                self.assertEqual(result.status_code,303)
+                self.assertIn("65 XYZ 123",admin.get(CMR).text)
+                self.assertEqual(post(admin,CMR,source=standalone,draft_id=did,revision=rev,**fields).status_code,409)
+                self.assertEqual(post(admin,CMR,source=new_url,**dict(fields,plate="TEST 2",destination="تهران")).status_code,303)
+                self.assertIn("TEST 2",admin.get(CMR).text)
+                with app.db() as conn:
+                    self.assertEqual(conn.execute("SELECT COUNT(*) FROM logistics_cmr_standalone").fetchone()[0],2)
+                    self.assertEqual(conn.execute("SELECT COUNT(*) FROM b2b_orders").fetchone()[0],0)
                 data=dict(company="TEST freight",email="spoof@example.com",origin="Van",destination="Mersin",cargo="Steel <script>",weight="24000",volume="60",packages="12",mode="FTL",equipment="Truck",terms="FCA")
                 self.assertEqual(user.post("/b2b/logistics",data={**data,"csrf_token":"bad"}).status_code,403)
                 self.assertEqual(post(user,"/b2b/logistics",**dict(data,weight="NaN")).status_code,400)
@@ -110,6 +142,8 @@ class LogisticsTest(unittest.TestCase):
                 self.assertEqual(draft.status_code,303)
                 saved=draft.headers["location"]
                 self.assertIn("Test sender",admin.get(saved).text)
+                self.assertIn(oid,admin.get(CMR).text)
+                self.assertIn("65 XYZ 123",admin.get(CMR).text)
                 printed=admin.get(saved+"&print_view=1")
                 self.assertIn("TASLAK",printed.text)
                 self.assertIn("&lt;script&gt;cargo&lt;/script&gt;",printed.text)
