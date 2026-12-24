@@ -162,7 +162,7 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
                             headers={"Content-Disposition":'attachment; filename="'+ref+'.pdf"',"Cache-Control":"no-store"})
         query=urlencode({"order_id":order_id,"draft_id":draft_id})
         return render(request,"logistics_cmr.html","logistics_cmr",listing=False,oid=order_id,fields=FIELDS,values=values,
-                      revision=revision,draft_id=draft_id,print_view=print_view,mode=mode,ref=ref,query=query,can_pdf=can_pdf,profile=profile,company_text=cmr_profile.company_text(profile),roles=cmr_profile.ROLES,mark=mark[0] if mark else None,mark_uri=cmr_profile.uri(mark[1]) if mark else "")
+                      revision=revision,draft_id=draft_id,print_view=print_view,mode=mode,ref=ref,query=query,can_pdf=can_pdf,profile=profile,company_text=cmr_profile.company_text(profile),roles=cmr_profile.ROLES,matching_roles=[k for k in cmr_profile.ROLES if cmr_profile.same_company(values.get(k,""),profile)],mark=mark[0] if mark else None,mark_uri=cmr_profile.uri(mark[1]) if mark else "")
 
     @app.post(CMR)
     async def save_cmr(request:Request,csrf_token:str=Form(...),order_id:str=Form("",max_length=64),draft_id:str=Form("",max_length=32),revision:str=Form("",max_length=32)):

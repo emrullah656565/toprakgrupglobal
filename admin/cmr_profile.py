@@ -33,6 +33,10 @@ def get_profile(conn):
 def company_text(profile):
     return "\n".join(x for x in (profile["company"],profile["address"]) if x)
 
+def same_company(value, profile):
+    # HTML textareas submit CRLF; tolerate whitespace only, never different parties.
+    return bool(profile["company"].strip() and profile["address"].strip()) and " ".join(value.split()) == " ".join(company_text(profile).split())
+
 def uri(data):
     return "data:image/png;base64,"+base64.b64encode(data).decode("ascii") if data else ""
 
@@ -145,7 +149,7 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
             profile=get_profile(conn)
             if profile["revision"]!=profile_revision or not profile["image"]: raise HTTPException(409,"Kaşe/imza görseli veya profil değişmiş.")
             fields=json.loads(row[0])
-            if fields.get(role,"").strip()!=company_text(profile).strip():
+            if not same_company(fields.get(role,""),profile):
                 raise HTTPException(400,"Seçilen tarafın şirket unvanı ve adresi kayıtlı profilinizle birebir eşleşmeli.")
             changed=conn.execute("""INSERT INTO logistics_cmr_visual_marks(draft_id,order_id,revision,role,image)
                 VALUES (%s,%s,%s,%s,%s) ON CONFLICT(draft_id,order_id,revision) DO NOTHING RETURNING draft_id""",
