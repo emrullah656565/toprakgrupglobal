@@ -92,12 +92,22 @@ class LogisticsTest(unittest.TestCase):
                 self.assertIn("TEST Şirket",admin.get(new_url).text)
                 self.assertIn("Van, Türkiye",admin.get(new_url).text)
                 self.assertNotIn("data:image/png;base64,",stranger.get(PROFILE,follow_redirects=False).text)
-                result=post(admin,CMR,source=new_url,sender="TEST Şirket\nVan, Türkiye",consignee="TEST Alıcı",carrier="TEST Nakliyeci",plate="TEST PROFILE")
+                unmatched=admin.get(standalone).text
+                for role in ("sender","carrier","consignee"):
+                    self.assertIn(f'<option value="{role}" data-match="no">',unmatched)
+                self.assertIn('id="cmr-apply-mark" disabled',unmatched)
+                self.assertIn('id="cmr-fill-company-bottom"',unmatched)
+                result=post(admin,CMR,source=new_url,sender="TEST Şirket\r\nVan, Türkiye",consignee="TEST Alıcı",carrier="TEST Nakliyeci",plate="TEST PROFILE")
                 self.assertEqual(result.status_code,303)
                 document=result.headers["location"]
                 with app.db() as conn:
                     did,rev=conn.execute("SELECT id,revision FROM logistics_cmr_standalone WHERE fields LIKE %s",("%TEST PROFILE%",)).fetchone()
                     profile_rev=conn.execute("SELECT revision FROM logistics_cmr_profile WHERE id=1").fetchone()[0]
+                matched=admin.get(document).text
+                self.assertIn('<option value="sender" data-match="yes" selected>',matched)
+                self.assertIn('<option value="carrier" data-match="no">',matched)
+                self.assertIn('<option value="consignee" data-match="no">',matched)
+                self.assertNotIn('id="cmr-apply-mark" disabled',matched)
                 mark_url=CMR+"/visual-mark"
                 mark_data=dict(draft_id=did,revision=rev,profile_revision=profile_rev,role="sender",confirm="yes")
                 self.assertNotIn("data:image/png;base64,",admin.get(document+"&print_view=1").text)
