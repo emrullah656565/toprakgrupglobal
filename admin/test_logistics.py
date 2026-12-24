@@ -76,6 +76,10 @@ class LogisticsTest(unittest.TestCase):
                 standalone_print=admin.get(standalone+"&print_view=1").text
                 self.assertIn("CMR / CONSIGNMENT NOTE</h1>",standalone_print)
                 self.assertIn("İmzasız çalışma nüshası",standalone_print)
+                self.assertIn("بارنامه بین‌المللی حمل جاده‌ای",standalone_print)
+                self.assertEqual(set(re.findall(r'data-box="(\d+)"',standalone_print)),set(map(str,range(1,25))))
+                self.assertIn("Successive carriers",standalone_print)
+                self.assertIn("حمل‌کنندگان بعدی",standalone_print)
                 with app.db() as conn:
                     did,rev=conn.execute("SELECT id,revision FROM logistics_cmr_standalone").fetchone()
                     self.assertEqual(conn.execute("SELECT COUNT(*) FROM b2b_orders").fetchone()[0],0)
@@ -83,7 +87,13 @@ class LogisticsTest(unittest.TestCase):
                 self.assertEqual(result.status_code,303)
                 self.assertIn("65 XYZ 123",admin.get(CMR).text)
                 self.assertEqual(post(admin,CMR,source=standalone,draft_id=did,revision=rev,**fields).status_code,409)
-                self.assertEqual(post(admin,CMR,source=new_url,**dict(fields,plate="TEST 2",destination="تهران")).status_code,303)
+                persian=post(admin,CMR,source=new_url,**dict(fields,plate="TEST 2",destination="تهران",packing="بشکه",volume="25",marks="TEST MARKS"))
+                self.assertEqual(persian.status_code,303)
+                fa_print=admin.get(persian.headers["location"]+"&print_view=1").text
+                self.assertIn("تهران",fa_print)
+                self.assertIn("بشکه",fa_print)
+                self.assertIn("TEST MARKS",fa_print)
+                self.assertTrue(admin.get(persian.headers["location"]+"&pdf=1").content.startswith(b"%PDF-"))
                 self.assertIn("TEST 2",admin.get(CMR).text)
                 with app.db() as conn:
                     self.assertEqual(conn.execute("SELECT COUNT(*) FROM logistics_cmr_standalone").fetchone()[0],2)
