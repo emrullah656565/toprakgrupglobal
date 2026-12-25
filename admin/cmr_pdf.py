@@ -34,11 +34,11 @@ def make_pdf(fields,values,reference,order_id="",mark=None,sender_marks=None):
     muted=colors.HexColor("#40576a")
     line=colors.HexColor("#7890a3")
     def style(name,size,color=navy,align=0):
-        return ParagraphStyle(name,fontName=FONT,fontSize=size,leading=size*1.28,textColor=color,alignment=align,spaceAfter=0,splitLongWords=True)
-    label=style("label",7,muted)
-    label_fa=style("label-fa",7.5,muted,2)
-    body=style("body",9)
-    body_rtl=style("body-rtl",9,navy,2)
+        return ParagraphStyle(name,fontName=FONT,fontSize=size,leading=size*1.16,textColor=color,alignment=align,spaceAfter=0,splitLongWords=True)
+    label=style("label",6.8,muted)
+    label_fa=style("label-fa",7,muted,2)
+    body=style("body",8.7)
+    body_rtl=style("body-rtl",8.7,navy,2)
     tiny=style("notice",6.7,muted)
     tiny_fa=style("notice-fa",7,muted,2)
     title=style("title",15)
@@ -70,7 +70,7 @@ def make_pdf(fields,values,reference,order_id="",mark=None,sender_marks=None):
             if current or not paragraph:
                 runs.append(p(current or " ",st))
         return runs
-    doc=SimpleDocTemplate(buf,pagesize=A4,leftMargin=26,rightMargin=26,topMargin=25,bottomMargin=30,
+    doc=SimpleDocTemplate(buf,pagesize=A4,leftMargin=24,rightMargin=24,topMargin=20,bottomMargin=24,
                           title="CMR - "+reference,author="Toprak Grup Global")
     width=doc.width-12 # ReportLab's default frame has six-point internal padding.
     story=[p("TOPRAK GRUP GLOBAL",label),p("CMR / CONSIGNMENT NOTE",title),
@@ -80,13 +80,13 @@ def make_pdf(fields,values,reference,order_id="",mark=None,sender_marks=None):
         story.extend(lines(notice[0],width,tiny,tiny_fa))
         story.extend(lines(notice[1],width,tiny,tiny_fa))
         story.extend(lines(notice[2],width,tiny,tiny_fa))
-        story.append(Spacer(1,3))
+        story.append(Spacer(1,2))
     for row in ROWS:
         cw=width/len(row)
         boxes=[]
         for n in row:
             key,tr,en,fa=BOXES[n]
-            content=[p(f"{n}. {tr}",label),p(en,label),*lines(fa,cw-10,label,label_fa),Spacer(1,3)]
+            content=[p(f"{n}. {tr}",label),p(en,label),*lines(fa,cw-10,label,label_fa),Spacer(1,2)]
             if n<22:
                 content.extend(lines(values.get(key) or "—",cw-10))
                 if n==18:
@@ -96,22 +96,22 @@ def make_pdf(fields,values,reference,order_id="",mark=None,sender_marks=None):
                 if n==24 and values.get("delivery_confirmation"):
                     content.extend(lines(values["delivery_confirmation"],cw-10))
                 if key=="sender" and sender_marks:
-                    for raw in sender_marks:
+                    for index,raw in enumerate(sender_marks):
                         image=Image(BytesIO(raw))
-                        scale=min((cw-12)/image.imageWidth,32/image.imageHeight)
-                        image.drawWidth=image.imageWidth*scale;image.drawHeight=image.imageHeight*scale
+                        scale=min((cw-12)/image.imageWidth,(58 if index==0 else 60)/image.imageHeight)
+                        image.drawWidth=image.imageWidth*scale;image.drawHeight=image.imageHeight*scale;image.hAlign="CENTER"
                         content.extend([Spacer(1,2),image])
                 elif mark and key==mark[0]:
                     image=Image(BytesIO(mark[1]))
                     scale=min((cw-12)/image.imageWidth,67/image.imageHeight)
                     image.drawWidth=image.imageWidth*scale; image.drawHeight=image.imageHeight*scale
-                    content.extend([Spacer(1,3),image])
+                    content.extend([Spacer(1,2),image])
                 else:
                     content.append(Spacer(1,60))
             boxes.append(content)
-        table=Table([boxes],colWidths=[cw]*len(row),minRowHeights=[45 if row[0]<22 else 100])
+        table=Table([boxes],colWidths=[cw]*len(row),minRowHeights=[40 if row[0]<22 else 111])
         table.setStyle(TableStyle([("GRID",(0,0),(-1,-1),.55,line),("VALIGN",(0,0),(-1,-1),"TOP"),
-                                   ("TOPPADDING",(0,0),(-1,-1),4),("BOTTOMPADDING",(0,0),(-1,-1),4),
+                                   ("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3),
                                    ("LEFTPADDING",(0,0),(-1,-1),5),("RIGHTPADDING",(0,0),(-1,-1),5)]))
         story.append(KeepTogether([table]))
     def footer(c,d):

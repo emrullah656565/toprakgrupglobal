@@ -17,7 +17,7 @@ import delivery
 from cmr_pdf import supported as pdf_supported, make_pdf
 import cmr_profile
 import cmr_sender
-from cmr_mark_display import print_stamp
+from cmr_mark_display import print_stamp, fit_print_mark
 from logistics_ops import money, STATES
 
 REPORT="/admin/logistics/reports"
@@ -155,6 +155,8 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
             sender_marks=cmr_sender.current(conn,draft_id,order_id,revision)
         if mark and (print_view or pdf) and not original_mark:
             mark=(mark[0],print_stamp(mark[1]))
+        if sender_marks and (print_view or pdf) and not original_mark:
+            sender_marks=tuple(fit_print_mark(x) for x in sender_marks)
         ref=cmr_ref(draft_id) if draft_id else ""
         can_pdf=bool(draft_id) and pdf_supported([*values.values(),ref,order_id])
         if pdf:

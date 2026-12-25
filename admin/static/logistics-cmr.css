@@ -23,4 +23,6 @@
 @page{size:A4 portrait;margin:9mm}
 @media print{.cmr-sheet{width:100%;max-width:none;padding:0;margin:0;border:0;font-size:10px}.cmr-sheet-head{margin-bottom:6px}.cmr-sheet-head h1{font-size:16px}.cmr-notices{font-size:8px}.cmr-box{min-height:44px;padding:4px}.cmr-box-label{font-size:8px}.cmr-box-value{font-size:10px}.cmr-sign-row .cmr-box{min-height:100px}}
 
-.cmr-sender-images{display:flex;flex-direction:column;gap:2px}.cmr-sender-images .cmr-mark-preview{width:100%;height:12mm;object-fit:contain;margin:2px auto}
+.cmr-sender-images{display:flex;flex-direction:column;gap:2px}.cmr-sender-images .cmr-mark-preview{width:100%;height:17mm;object-fit:contain;margin:2px auto}
+
+@media print{.cmr-box{min-height:40px;padding:3px}.cmr-sign-row .cmr-box{min-height:107px}.cmr-sender-images .cmr-mark-preview{height:15mm}.cmr-sign-row .cmr-mark-preview{height:23mm}}
