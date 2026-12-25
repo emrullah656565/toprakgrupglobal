@@ -16,6 +16,7 @@ from fastapi.responses import RedirectResponse, Response
 import delivery
 from cmr_pdf import supported as pdf_supported, make_pdf
 import cmr_profile
+import cmr_sender
 from cmr_mark_display import print_stamp
 from logistics_ops import money, STATES
 
@@ -55,10 +56,12 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
                 id TEXT PRIMARY KEY, fields TEXT NOT NULL, revision TEXT NOT NULL,
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
             cmr_profile.init(conn)
+            cmr_sender.init(conn)
             conn.execute("""CREATE TABLE IF NOT EXISTS logistics_mail_tests(
                 id TEXT PRIMARY KEY, result TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())""")
 
     cmr_profile.install(app,db,csrf,verify_csrf,require_user,templates)
+    cmr_sender.install(app,db,csrf,verify_csrf,require_user,templates)
 
     def deploy_probe():
         # One authorized test, only on the existing production service. The DB
@@ -146,6 +149,10 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
             elif profile["role"] in cmr_profile.ROLES:
                 values[profile["role"]]=cmr_profile.company_text(profile)
             mark=cmr_profile.current_mark(conn,draft_id,order_id,revision)
+            sender_profile=cmr_sender.get_profile(conn)
+            if not (draft_id or order_id or print_view or pdf) and sender_profile["revision"] and not values.get("sender"):
+                values["sender"]=cmr_profile.company_text(sender_profile)
+            sender_marks=cmr_sender.current(conn,draft_id,order_id,revision)
         if mark and (print_view or pdf) and not original_mark:
             mark=(mark[0],print_stamp(mark[1]))
         ref=cmr_ref(draft_id) if draft_id else ""
@@ -153,11 +160,14 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
         if pdf:
             if not can_pdf:
                 raise HTTPException(400,"Bazı karakterler doğrudan PDF için desteklenmiyor. Yazdırılabilir taslağı açıp PDF olarak kaydedin.")
-            return Response(make_pdf(FIELDS,values,ref,order_id,mark=mark),media_type="application/pdf",
+            return Response(make_pdf(FIELDS,values,ref,order_id,mark=mark,sender_marks=sender_marks),media_type="application/pdf",
                             headers={"Content-Disposition":'attachment; filename="'+ref+'.pdf"',"Cache-Control":"no-store"})
         query=urlencode({"order_id":order_id,"draft_id":draft_id,**({"original_mark":1} if original_mark else {})})
-        return render(request,"logistics_cmr.html","logistics_cmr",listing=False,oid=order_id,fields=FIELDS,values=values,boxes=BOXES,rows=ROWS,plate_label=PLATE_LABEL,cmr_title=TITLE,cmr_notice=NOTICE_MARK if mark else NOTICE_UNSIGNED,cmr_convention=CONVENTION,
-                      revision=revision,draft_id=draft_id,print_view=print_view,mode=mode,ref=ref,query=query,can_pdf=can_pdf,original_mark=original_mark,mark_toggle_query=urlencode({"order_id":order_id,"draft_id":draft_id,"print_view":1,"original_mark":0 if original_mark else 1}),profile=profile,company_text=cmr_profile.company_text(profile),roles=cmr_profile.ROLES,matching_roles=[k for k in cmr_profile.ROLES if cmr_profile.same_company(values.get(k,""),profile)],mark=mark[0] if mark else None,mark_uri=cmr_profile.uri(mark[1]) if mark else "")
+        return render(request,"logistics_cmr.html","logistics_cmr",listing=False,oid=order_id,fields=FIELDS,values=values,boxes=BOXES,rows=ROWS,plate_label=PLATE_LABEL,cmr_title=TITLE,cmr_notice=NOTICE_MARK if mark or sender_marks else NOTICE_UNSIGNED,cmr_convention=CONVENTION,
+                      revision=revision,draft_id=draft_id,print_view=print_view,mode=mode,ref=ref,query=query,can_pdf=can_pdf,original_mark=original_mark,mark_toggle_query=urlencode({"order_id":order_id,"draft_id":draft_id,"print_view":1,"original_mark":0 if original_mark else 1}),profile=profile,company_text=cmr_profile.company_text(profile),roles=cmr_profile.ROLES,matching_roles=[k for k in cmr_profile.ROLES if cmr_profile.same_company(values.get(k,""),profile)],mark=mark[0] if mark else None,mark_uri=cmr_profile.uri(mark[1]) if mark else "",
+                      sender_profile=sender_profile,sender_text=cmr_profile.company_text(sender_profile),
+                      sender_matches=cmr_profile.same_company(values.get("sender",""),sender_profile),
+                      sender_marks=[cmr_profile.uri(x) for x in sender_marks] if sender_marks else [])
 
     @app.post(CMR)
     async def save_cmr(request:Request,csrf_token:str=Form(...),order_id:str=Form("",max_length=64),draft_id:str=Form("",max_length=32),revision:str=Form("",max_length=32)):
