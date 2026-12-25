@@ -35,6 +35,38 @@ class LogisticsTest(unittest.TestCase):
         image.convert("L").save(gray,"PNG")
         self.assertEqual(print_stamp(gray.getvalue()),gray.getvalue())
 
+    def test_cmr_padded_sender_marks_use_one_a4_page(self):
+        from io import BytesIO
+        from PIL import Image, ImageDraw
+        from cmr_mark_display import fit_print_mark
+        from cmr_pdf import make_pdf
+        from cmr_layout import FIELDS
+        def synthetic(shape):
+            image=Image.new("RGB",(1500,1000),"white")
+            draw=ImageDraw.Draw(image)
+            if shape=="stamp":
+                draw.rectangle((300,350,1200,650),outline="navy",width=12)
+                draw.text((330,430),"TEST COMPANY",fill="navy")
+            else:
+                draw.line([(470,720),(530,300),(800,680),(1100,230)],fill="navy",width=9)
+            raw=BytesIO()
+            image.save(raw,"PNG")
+            fitted=fit_print_mark(raw.getvalue())
+            with Image.open(BytesIO(fitted)) as crop:
+                self.assertLess(crop.width,1500)
+                self.assertLess(crop.height,1000)
+                self.assertTrue(any(b>r+40 for r,g,b in crop.getdata()))
+            return fitted
+        stamp,signature=synthetic("stamp"),synthetic("signature")
+        v=dict(sender="TEST International Transport Co. (Ltd)\nNo. 20, Test Street, Test Country",
+               consignee="TEST LONG COMPANY NAME IMPORT EXPORT TRADE AND INDUSTRY LIMITED COMPANY\nTest Address, 65400 Test City",
+               carrier="TEST CARRIER",collection="Test place",destination="Test destination",
+               packing="TANKER",cargo="TEST GOODS",statistical="1234567890",weight="23700",
+               payment_terms="PAID",issue="Test date",plate="TEST123",delivery_confirmation="TEST ONLY")
+        pdf=make_pdf(FIELDS,v,"CMR-TEST",mark=("consignee",stamp),sender_marks=(stamp,signature))
+        self.assertEqual(len(re.findall(rb"/Type\s*/Page\b",pdf)),1)
+        self.assertIn(b"/Subtype /Image",pdf)
+
     def test_freight_offer_order_documents(self):
         import app, delivery, payments
         with tempfile.TemporaryDirectory() as d:
