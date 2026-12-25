@@ -147,6 +147,8 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
                 row=conn.execute("SELECT fields,revision FROM logistics_cmr_standalone WHERE id=%s",(draft_id,)).fetchone()
             if not row: raise HTTPException(404)
             if row[1]!=revision: raise HTTPException(409,"Belge değişmiş; tekrar açıp kontrol edin.")
+            if role=="sender" and conn.execute("SELECT 1 FROM logistics_cmr_sender_marks WHERE draft_id=%s AND order_id=%s AND revision=%s",(draft_id,order_id,revision)).fetchone():
+                raise HTTPException(409,"Gönderici kutusunda zaten kayıtlı gönderici görselleri var.")
             profile=get_profile(conn)
             if profile["revision"]!=profile_revision or not profile["image"]: raise HTTPException(409,"Kaşe/imza görseli veya profil değişmiş.")
             fields=json.loads(row[0])

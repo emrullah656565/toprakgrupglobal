@@ -28,7 +28,7 @@ def supported(values):
     except (AssertionError,ValueError):
         return False
 
-def make_pdf(fields,values,reference,order_id="",mark=None):
+def make_pdf(fields,values,reference,order_id="",mark=None,sender_marks=None):
     buf=BytesIO()
     navy=colors.HexColor("#142c42")
     muted=colors.HexColor("#40576a")
@@ -76,7 +76,7 @@ def make_pdf(fields,values,reference,order_id="",mark=None):
     story=[p("TOPRAK GRUP GLOBAL",label),p("CMR / CONSIGNMENT NOTE",title),
            p(TITLE[0]+" · "+TITLE[1],label),p(TITLE[2],label_fa),
            p("Belge no / Reference: "+reference+(" · Order: "+order_id if order_id else "")),Spacer(1,4)]
-    for notice in (NOTICE_MARK if mark else NOTICE_UNSIGNED,CONVENTION):
+    for notice in (NOTICE_MARK if mark or sender_marks else NOTICE_UNSIGNED,CONVENTION):
         story.extend(lines(notice[0],width,tiny,tiny_fa))
         story.extend(lines(notice[1],width,tiny,tiny_fa))
         story.extend(lines(notice[2],width,tiny,tiny_fa))
@@ -95,7 +95,13 @@ def make_pdf(fields,values,reference,order_id="",mark=None):
             else:
                 if n==24 and values.get("delivery_confirmation"):
                     content.extend(lines(values["delivery_confirmation"],cw-10))
-                if mark and key==mark[0]:
+                if key=="sender" and sender_marks:
+                    for raw in sender_marks:
+                        image=Image(BytesIO(raw))
+                        scale=min((cw-12)/image.imageWidth,32/image.imageHeight)
+                        image.drawWidth=image.imageWidth*scale;image.drawHeight=image.imageHeight*scale
+                        content.extend([Spacer(1,2),image])
+                elif mark and key==mark[0]:
                     image=Image(BytesIO(mark[1]))
                     scale=min((cw-12)/image.imageWidth,67/image.imageHeight)
                     image.drawWidth=image.imageWidth*scale; image.drawHeight=image.imageHeight*scale

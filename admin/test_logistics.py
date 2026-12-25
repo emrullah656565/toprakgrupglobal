@@ -166,6 +166,45 @@ class LogisticsTest(unittest.TestCase):
                 # Editing invalidates the mark without attaching it to the new version.
                 self.assertEqual(post(admin,CMR,source=document,draft_id=did,revision=rev,sender="TEST Şirket\nVan, Türkiye",consignee="TEST Alıcı",carrier="TEST Nakliyeci",plate="TEST EDIT").status_code,303)
                 self.assertNotIn("data:image/png;base64,",admin.get(document+"&print_view=1").text)
+                # Registered sender, separate images, own company on different role.
+                from cmr_sender import PROFILE as SENDER_PROFILE, APPLY as SENDER_APPLY
+                self.assertEqual(stranger.get(SENDER_PROFILE,follow_redirects=False).status_code,303)
+                self.assertIn("Gönderici firma ve imza ayarları",admin.get(SENDER_PROFILE).text)
+                sender_data=dict(csrf_token=token(admin,SENDER_PROFILE),company="TEST Partner",address="TEST Iran")
+                sender_files={"stamp":("stamp.png",image,"image/png"),"signature":("signature.png",image,"image/png")}
+                self.assertEqual(admin.post(SENDER_PROFILE,data=sender_data,files=sender_files,follow_redirects=False).status_code,400)
+                self.assertEqual(admin.post(SENDER_PROFILE,data={**sender_data,"authorized":"yes"},files=sender_files,follow_redirects=False).status_code,303)
+                with app.db() as conn:
+                    sender_rev=conn.execute("SELECT revision FROM logistics_cmr_sender_profile WHERE id=1").fetchone()[0]
+                bad_identity={**sender_data,"authorized":"yes","revision":sender_rev,"company":"TEST Other"}
+                self.assertEqual(admin.post(SENDER_PROFILE,data=bad_identity,follow_redirects=False).status_code,400)
+                new_fields=dict(sender="TEST Partner\r\nTEST Iran",consignee="TEST Şirket\nVan, Türkiye",carrier="TEST Nakliye",plate="TEST DUAL")
+                response=post(admin,CMR,source=new_url,**new_fields)
+                self.assertEqual(response.status_code,303)
+                dual=response.headers["location"]
+                with app.db() as conn:
+                    dual_id,dual_rev=conn.execute("SELECT id,revision FROM logistics_cmr_standalone WHERE fields LIKE %s",("%TEST DUAL%",)).fetchone()
+                sender_apply=dict(draft_id=dual_id,revision=dual_rev,profile_revision=sender_rev,confirm="yes")
+                self.assertIn("Gönderici kaşe ve imzasını ekle",admin.get(dual).text)
+                self.assertNotIn("data:image/png;base64,",admin.get(dual+"&print_view=1").text)
+                self.assertEqual(stranger.post(SENDER_APPLY,data={**sender_apply,"csrf_token":token(admin,dual)}).status_code,401)
+                self.assertEqual(post(admin,SENDER_APPLY,source=dual,**dict(sender_apply,confirm="")).status_code,400)
+                self.assertEqual(post(admin,SENDER_APPLY,source=dual,**dict(sender_apply,profile_revision="wrong")).status_code,409)
+                self.assertEqual(post(admin,SENDER_APPLY,source=dual,**sender_apply).status_code,303)
+                self.assertEqual(post(admin,SENDER_APPLY,source=dual,**sender_apply).status_code,409)
+                own_data=dict(draft_id=dual_id,revision=dual_rev,profile_revision=profile_rev,role="consignee",confirm="yes")
+                self.assertEqual(post(admin,mark_url,source=dual,**own_data).status_code,303)
+                dual_print=admin.get(dual+"&print_view=1").text
+                self.assertIn('alt="Gönderici kaşesi"',dual_print)
+                self.assertIn('alt="Gönderici imzası"',dual_print)
+                self.assertIn('alt="Şirket kaşe/imza görseli"',dual_print)
+                self.assertEqual(dual_print.count("data:image/png;base64,"),3)
+                self.assertTrue(admin.get(dual+"&pdf=1").content.startswith(b"%PDF-"))
+                self.assertEqual(post(admin,CMR,source=dual,draft_id=dual_id,revision=dual_rev,**dict(new_fields,sender="TEST Wrong")).status_code,303)
+                self.assertNotIn("data:image/png;base64,",admin.get(dual+"&print_view=1").text)
+                with app.db() as conn:
+                    edited_rev=conn.execute("SELECT revision FROM logistics_cmr_standalone WHERE id=%s",(dual_id,)).fetchone()[0]
+                self.assertEqual(post(admin,SENDER_APPLY,source=dual,**dict(sender_apply,revision=edited_rev)).status_code,400)
                 data=dict(company="TEST freight",email="spoof@example.com",origin="Van",destination="Mersin",cargo="Steel <script>",weight="24000",volume="60",packages="12",mode="FTL",equipment="Truck",terms="FCA")
                 self.assertEqual(user.post("/b2b/logistics",data={**data,"csrf_token":"bad"}).status_code,403)
                 self.assertEqual(post(user,"/b2b/logistics",**dict(data,weight="NaN")).status_code,400)

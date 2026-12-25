@@ -13,6 +13,7 @@ function fillCompany(role) {
   if (box.value.trim() && normalize(box.value) !== normalize(company) &&
       !window.confirm('Seçili tarafta mevcut bilgi var. Bu taraf gerçekten şirketiniz mi? Şirket bilgilerinizle değiştirilsin mi?')) return false;
   box.value = company;
+  box.dispatchEvent(new Event("input", {bubbles:true}));
   fillStatus.textContent = 'Bilgiler aktarıldı. Tarafı doğrulayıp Taslağı kaydet düğmesine basın.';
   box.focus();
   if (applyMark) {
@@ -45,3 +46,23 @@ if (rolePicker) {
   });
   update();
 }
+
+const fillSender=document.getElementById('cmr-fill-sender');
+const applySender=document.getElementById('cmr-apply-sender');
+function invalidateSender(){
+  if (applySender) {
+    applySender.disabled=true;
+    document.getElementById('cmr-sender-mark-status').textContent='Belge değişti. Önce kaydedip göndericinin onayını doğrulayın.';
+  }
+}
+document.querySelectorAll('form[action="/admin/logistics/cmr"] textarea').forEach(box=>box.addEventListener('input',invalidateSender));
+if (fillSender) fillSender.addEventListener('click',()=>{
+  const box=document.querySelector('textarea[name="sender"]');
+  const value=fillSender.dataset.sender;
+  if (!box || !value.trim()) return;
+  if (box.value.trim() && normalize(box.value)!==normalize(value) && !window.confirm('Bu belgenin gerçek göndericisi kayıtlı firma mı? Mevcut bilgiyi değiştirilsin mi?')) return;
+  box.value=value;
+  box.dispatchEvent(new Event('input',{bubbles:true}));
+  document.getElementById('cmr-sender-fill-status').textContent='Gönderici bilgileri aktarıldı. Belgeyi kontrol edip kaydedin.';
+  box.focus();
+});

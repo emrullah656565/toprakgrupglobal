@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}<div class="ops"><link rel="stylesheet" href="/admin/static/logistics-cmr.css?v=5">
+<div class="page-head"><div><h1>Gönderici firma ve imza ayarları</h1><p>Yetkili göndericinin unvanını, adresini, kaşesini ve imzasını ayrı kaydedin. Yeni bağımsız CMR için gönderici, şirketinizin varsayılan rolü gönderici değilse önceden doldurulur.</p></div><a class="button" href="/admin/logistics/cmr">CMR İşlemleri</a></div>
+<section class="panel">{% if error %}<p class="cmr-upload-error" role="alert">{{error}} Gerekirse dosyaları tekrar seçin.</p>{% endif %}
+<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{csrf}}"><input type="hidden" name="revision" value="{{profile.revision}}">
+<div class="form-grid"><label>Göndericinin ticari unvanı<input name="company" value="{{profile.company or suggested_name}}" maxlength="200" required></label><label>Doğrulanmış tam adres ve ülke<textarea name="address" maxlength="250" rows="3" required>{{profile.address}}</textarea></label></div>
+<h2>22 numaralı kutu için görseller</h2><p>Yalnızca ilgili göndericinin size yetki verdiği kaşe ve imza dosyalarını yükleyin. Kayıtlı görseller hiçbir belgeye otomatik eklenmez. Her CMR için göndericinin onayı gerekir.</p>
+{% if stamp_uri %}<img class="cmr-mark-print-profile" src="{{stamp_uri}}" alt="Kayıtlı gönderici kaşesi">{% endif %}
+<label>Gönderici kaşesi (PNG / JPEG, en fazla 10 MB)<input type="file" name="stamp" accept="image/png,image/jpeg"></label>
+{% if signature_uri %}<img class="cmr-mark-print-profile" src="{{signature_uri}}" alt="Kayıtlı gönderici imzası">{% endif %}
+<label>Gönderici imzası (PNG / JPEG, en fazla 10 MB)<input type="file" name="signature" accept="image/png,image/jpeg"></label>
+{% if stamp_uri or signature_uri %}<label><input type="checkbox" name="remove_images" value="yes"> Kayıtlı gönderici görsellerini gelecekte kullanım için kaldır</label>{% endif %}
+<label><input type="checkbox" name="authorized" value="yes" required> Gönderici firma tarafından bu bilgiler ve görsellerin saklanması ve yetkili işlemlerde kullanılması için izin verildiğini doğruluyorum.</label>
+<button class="button primary">Gönderici ayarlarını kaydet</button></form></section></div>{% endblock %}
