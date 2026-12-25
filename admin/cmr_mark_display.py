@@ -67,3 +67,33 @@ def print_stamp(raw):
         return out.getvalue() if out.tell() <= 2*1024*1024 else raw
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         return raw
+
+
+def fit_print_mark(raw):
+    """Trim surrounding near-white canvas for layout only; retain original ink."""
+    if not raw:
+        return raw
+    try:
+        with Image.open(BytesIO(raw)) as source:
+            if source.width * source.height > 4_000_000 or max(source.size) > 2000:
+                return raw
+            rgba = source.convert("RGBA")
+            rgb = Image.new("RGB", rgba.size, "white")
+            rgb.paste(rgba, mask=rgba.getchannel("A"))
+        # Locate all visible color, not just blue; leave generous margin.
+        diff = ImageChops.difference(rgb, Image.new("RGB",rgb.size,"white"))
+        r,g,b=diff.split()
+        bbox=ImageChops.lighter(ImageChops.lighter(r,g),b).point(
+            lambda v:255 if v>=24 else 0).getbbox()
+        if not bbox:
+            return raw
+        x0,y0,x1,y1=bbox
+        pad=max(8,round(max(x1-x0,y1-y0)*.035))
+        crop=rgb.crop((max(0,x0-pad),max(0,y0-pad),min(rgb.width,x1+pad),min(rgb.height,y1+pad)))
+        if crop.size==rgb.size:
+            return raw
+        out=BytesIO()
+        crop.save(out,"PNG",optimize=True)
+        return out.getvalue() if out.tell() <= 2*1024*1024 else raw
+    except (UnidentifiedImageError,OSError,ValueError,Image.DecompressionBombError):
+        return raw
