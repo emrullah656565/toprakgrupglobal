@@ -46,6 +46,7 @@ class OfferTests(unittest.TestCase):
                     token=re.search('name="csrf_token" value="([^"]+)"',admin.get("/admin/b2b?view=tests").text)[1]
                     return admin.post("/admin/b2b/orders/create",data={"key":key,"csrf_token":token},follow_redirects=False)
                 self.assertEqual(order().status_code,409)
+                self.assertEqual(buyer.get("/b2b/proforma?key="+key).status_code,404)
                 with app.db() as conn:
                     rev=conn.execute("SELECT revision FROM b2b_offers").fetchone()[0]
                 self.assertEqual(post(admin,path,**dict(info,amount="20500.00")).status_code,303)
@@ -57,6 +58,16 @@ class OfferTests(unittest.TestCase):
                 self.assertEqual(decide(stranger,revision).status_code,409)
                 self.assertEqual(decide(buyer,rev).status_code,409)
                 self.assertEqual(decide(buyer,revision).status_code,303)
+                pf="/b2b/proforma?key="+key
+                self.assertEqual(stranger.get(pf).status_code,404)
+                pdf=buyer.get(pf)
+                self.assertEqual(pdf.status_code,200)
+                self.assertTrue(pdf.content.startswith(b"%PDF"))
+                self.assertIn("no-store",pdf.headers["cache-control"].lower())
+                self.assertEqual(admin.get("/admin/b2b/proforma?key="+key).status_code,200)
+                self.assertEqual(stranger.get("/admin/b2b/reports").status_code,401)
+                self.assertIn("B2B satış raporları",admin.get("/admin/b2b/reports").text)
+
                 self.assertEqual(decide(buyer,revision).status_code,409)
                 self.assertEqual(post(admin,path,**info).status_code,409)
                 # Payment tests use only a mocked iyzico connection; no money or card details.
@@ -120,3 +131,4 @@ class OfferTests(unittest.TestCase):
                 with app.db() as conn:
                     conn.execute("INSERT INTO settings(key,value) VALUES ('internal-test','must not leak')")
                 self.assertNotIn("internal-test",admin.get("/api/public/content").json()["company"])
+
