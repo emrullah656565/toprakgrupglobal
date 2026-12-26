@@ -66,7 +66,7 @@ class OfferTests(unittest.TestCase):
                 self.assertIn("no-store",pdf.headers["cache-control"].lower())
                 self.assertEqual(admin.get("/admin/b2b/proforma?key="+key).status_code,200)
                 self.assertEqual(stranger.get("/admin/b2b/reports").status_code,401)
-                self.assertIn("Satış raporları",admin.get("/admin/b2b/reports").text)
+                self.assertIn("B2B satış raporları",admin.get("/admin/b2b/reports").text)
 
                 self.assertEqual(decide(buyer,revision).status_code,409)
                 self.assertEqual(post(admin,path,**info).status_code,409)
