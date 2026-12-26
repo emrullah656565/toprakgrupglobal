@@ -12,7 +12,8 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from html import escape
 from fastapi import Request, Form, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from proforma import make_proforma
 
 
 def install(
@@ -290,7 +291,7 @@ def install(
         heading = 'Test kayıtları' if view == 'tests' else 'Gerçek teklif talepleri'
         return page(
             "B2B teklif talepleri",
-            '<nav><a href="/admin">Panel</a> · <a href="/admin/b2b/orders">Sipariş ve sevkiyat</a> · <a href="/admin/logistics">Lojistik Talepleri</a></nav>'
+            '<nav><a href="/admin">Panel</a> · <a href="/admin/b2b/orders">Sipariş ve sevkiyat</a> · <a href="/admin/b2b/reports">Satış raporları</a> · <a href="/admin/logistics">Lojistik Talepleri</a></nav>'
             + '<nav style="margin:18px 0">' + active_link + ' · ' + tests_link + '</nav>'
             + '<h2>' + heading + '</h2>'
             + ("".join(rfq_card(row, request) for row in filtered[:20]) or '<p>Bu bölümde kayıt bulunamadı.</p>')
@@ -544,6 +545,69 @@ def install(
             payment_views = payments.account_view(conn, rows[:20], email)
         return portal(request, "account", rows=rows[:20], p=p, more=len(rows) > 20, today=date.today().isoformat(), payment_views=payment_views)
 
+    def proforma_response(request, key, administrator=False):
+        with db() as conn:
+            if administrator:
+                require_user(request)
+                owner = ""
+                params = (key,)
+            else:
+                email = identity(request, conn)
+                if not email:
+                    raise HTTPException(401)
+                owner = " AND EXISTS (SELECT 1 FROM b2b_customer_requests c WHERE c.token_hash=r.token_hash AND c.email=%s)"
+                params = (key,email)
+            row = conn.execute("""SELECT r.company,r.email,r.products,r.destination,r.terms,
+                f.amount,f.currency,f.valid_until,f.notes,f.revision,o.order_id
+                FROM b2b_rfq r JOIN b2b_offers f ON f.token_hash=r.token_hash
+                LEFT JOIN b2b_orders o ON o.token_hash=r.token_hash
+                WHERE r.token_hash=%s AND f.decision='accepted' AND r.status='quoted'
+                AND (o.order_id IS NULL OR o.status!='cancelled')""" + owner,params).fetchone()
+        if not row:
+            raise HTTPException(404)
+        reference="PF-"+row[9][:16].upper()
+        test=is_test_rfq((key,row[0],row[1],row[2]))
+        return Response(make_proforma(row,reference,test),media_type="application/pdf",
+            headers={"Content-Disposition":f'attachment; filename="{reference}.pdf"',"Cache-Control":"private, no-store"})
+
+    @app.get("/b2b/proforma")
+    def customer_proforma(request: Request, key: str = Query(..., max_length=64)):
+        return proforma_response(request,key)
+
+    @app.get("/admin/b2b/proforma")
+    def admin_proforma(request: Request, key: str = Query(..., max_length=64)):
+        return proforma_response(request,key,True)
+
+    @app.get("/admin/b2b/reports")
+    def sales_reports(request: Request):
+        require_user(request)
+        with db() as conn:
+            rows=conn.execute("""SELECT r.token_hash,r.company,r.email,r.products,r.status,
+                f.decision,f.amount,f.currency,o.status
+                FROM b2b_rfq r LEFT JOIN b2b_offers f ON f.token_hash=r.token_hash
+                LEFT JOIN b2b_orders o ON o.token_hash=r.token_hash""").fetchall()
+        counts={k:0 for k in status_labels}
+        decisions={k:0 for k in ("pending","accepted","declined")}
+        orders={k:0 for k in labels}
+        totals={}
+        for row in rows:
+            if is_test_rfq(row): continue
+            _,_,_,_,status,decision,amount,currency,order=row
+            counts[status]=counts.get(status,0)+1
+            if decision in decisions: decisions[decision]+=1
+            if order in orders: orders[order]+=1
+            if decision=="accepted" and status=="quoted" and order!="cancelled":
+                totals[currency]=totals.get(currency,Decimal(0))+Decimal(amount)
+        def summary(title,values):
+            return '<article><h2>'+escape(title)+'</h2><dl>'+''.join('<dt>'+escape(str(k))+'</dt><dd>'+escape(str(v))+'</dd>' for k,v in values.items())+'</dl></article>'
+        return page("B2B satış raporları",
+            '<nav><a href="/admin">Panel</a> · <a href="/admin/b2b">Teklifler</a> · <a href="/admin/logistics/reports">Lojistik raporları</a></nav>'
+            '<p>Test kayıtları hariç. Tutarlar kabul edilen iptal edilmemiş teklif toplamlarıdır; gerçekleşmiş gelir veya tahsilat değildir. Para birimleri ayrı gösterilir.</p>'
+            +summary("Teklif talepleri",{status_labels[k]:v for k,v in counts.items()})
+            +summary("Teklif kararları",{ {"pending":"Bekliyor","accepted":"Kabul","declined":"Red"}[k]:v for k,v in decisions.items()})
+            +summary("Siparişler",{labels[k]:v for k,v in orders.items()})
+            +summary("Kabul edilen teklif toplamları",{k:format(v,".2f") for k,v in sorted(totals.items())}))
+
     @app.post("/b2b/logout")
     def customer_logout(request: Request, csrf_token: str = Form(...)):
         verify_csrf(request, csrf_token)
@@ -766,3 +830,4 @@ def install(
 
     from logistics import install as install_logistics
     install_logistics(app, db, csrf, verify_csrf, require_user, identity, address, portal, templates, record)
+

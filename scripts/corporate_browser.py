@@ -43,8 +43,16 @@ with sync_playwright() as p:
      assert page.locator('.documents-row a').count()==3
     else:
      assert page.locator('.trade-map img').get_attribute('src')=='/assets/corporate-trade-map.jpg'
+   code=lang.strip('/') or 'tr'
+   page.goto(url+'/brochure-'+code+'.html',wait_until='domcontentloaded')
+   assert page.locator('h1').count()==1
+   assert page.locator('link[hreflang]').count()==5
+   assert page.locator('main li').count()==6
+   assert page.locator('button').is_visible()
+   assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth+2')
    print('PASS',width,lang or 'tr',flush=True)
   ctx.close()
  browser.close()
 print('OVERFLOW',fail)
 assert not fail,fail
+

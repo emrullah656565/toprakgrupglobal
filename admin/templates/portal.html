@@ -50,6 +50,7 @@
 {% if row[5] and row[3]=='quoted' %}<dl class="offer"><dt>{{ t.amount }}</dt><dd><bdi>{{ row[5] }} {{ row[6] }}</bdi></dd><dt>{{ t.valid_until }}</dt><dd><bdi>{{ row[7] }}</bdi></dd><dt>{{ t.notes }}</dt><dd>{{ row[8] }}</dd></dl>
 {% if row[9]=='pending' and row[7]>=today %}<form method="post" action="/b2b/offer/decision" class="decision">{{ hidden() }}<input type="hidden" name="key" value="{{ row[4] }}"><input type="hidden" name="revision" value="{{ row[10] }}"><button name="decision" value="accepted">{{ t.accept }}</button><button class="secondary" name="decision" value="declined">{{ t.decline }}</button></form>
 {% else %}<p>{{ t['expired' if row[9]=='pending' else row[9]] }}</p>{% endif %}{% endif %}
+{% if row[9]=='accepted' and row[3]=='quoted' %}<p><a href="/b2b/proforma?key={{row[4]}}">{{ {'tr':'Proforma PDF indir','en':'Download pro forma PDF','fa':'دانلود پیش‌فاکتور','ar':'تنزيل الفاتورة الأولية'}[lang] }}</a></p>{% endif %}
 {% set pay=payment_views.get(row[4]) %}{% if pay %}<section>
 {% if pay.mode=='sandbox' %}<p><strong>{{ t.payment_test }}</strong></p>{% endif %}
 {% if pay.label %}<p><strong>{{ t[pay.label] }}</strong></p>{% endif %}
@@ -62,4 +63,5 @@
 <form method="post" action="/b2b/logout">{{ hidden() }}<button>{{ t.logout }}</button></form>
 {% elif title=='pending' %}<a href="/b2b/resend">{{ t.resend }}</a>{% endif %}
 </main></body></html>
+
 
