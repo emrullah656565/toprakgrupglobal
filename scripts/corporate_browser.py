@@ -1,0 +1,50 @@
+from playwright.sync_api import sync_playwright
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from threading import Thread
+from functools import partial
+from pathlib import Path
+import json, os
+root=Path(__file__).resolve().parents[1]
+class Handler(SimpleHTTPRequestHandler):
+ def log_message(self,*a):pass
+srv=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(root)))
+Thread(target=srv.serve_forever,daemon=True).start()
+url='http://127.0.0.1:'+str(srv.server_port)
+fail=[]
+with sync_playwright() as p:
+ browser=p.chromium.launch(args=['--no-sandbox'])
+ for width in (320,390,768,1100,1348,1920):
+  ctx=browser.new_context(viewport={'width':width,'height':850},device_scale_factor=1)
+  ctx.route('**/*',lambda route:route.continue_() if route.request.url.startswith(url) else route.abort())
+  page=ctx.new_page()
+  for lang in ['','en/','fa/','ar/']:
+   for path in ['index.html','kurumsal.html','ticaret-agi.html']:
+    page.goto(url+'/'+lang+path,wait_until='domcontentloaded')
+    assert page.locator('h1').count()==1
+    assert page.locator('link[hreflang]').count()==5
+    width_info=page.evaluate('({document:document.documentElement.scrollWidth, viewport:document.documentElement.clientWidth})')
+    if width_info['document']>width_info['viewport']+2:fail.append((width,lang,path,width_info))
+    if path=='index.html':
+     assert page.locator('.product-grid .product-card').count()==6
+     assert page.locator('.press-card').count()==2
+     assert page.locator('.home-portal a').count()==2
+     assert page.locator('.home-trade-map img').count()==1
+     assert page.locator('.press-meta time').count()==2
+     assert page.locator('.home-portal a').first.is_visible()
+     if width<=1100:
+      menu=page.locator('#menu')
+      assert menu.is_visible(),(width,lang)
+      menu.click()
+      assert page.locator('#navlinks').is_visible()
+      menu.click()
+     if not lang and width in (390,1348):
+      page.screenshot(path=str(Path(os.environ.get('B2B_SCREENSHOTS', '/tmp'))/f'corporate-{width}.png'),full_page=True)
+    elif path=='kurumsal.html':
+     assert page.locator('.documents-row a').count()==3
+    else:
+     assert page.locator('.trade-map img').get_attribute('src')=='/assets/corporate-trade-map.jpg'
+   print('PASS',width,lang or 'tr',flush=True)
+  ctx.close()
+ browser.close()
+print('OVERFLOW',fail)
+assert not fail,fail
