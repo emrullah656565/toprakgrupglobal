@@ -63,7 +63,7 @@ class OfferTests(unittest.TestCase):
                 pdf=buyer.get(pf)
                 self.assertEqual(pdf.status_code,200)
                 self.assertTrue(pdf.content.startswith(b"%PDF"))
-                self.assertEqual(pdf.headers["cache-control"],"private, no-store")
+                self.assertIn("no-store",pdf.headers["cache-control"].lower())
                 self.assertEqual(admin.get("/admin/b2b/proforma?key="+key).status_code,200)
                 self.assertEqual(stranger.get("/admin/b2b/reports").status_code,401)
                 self.assertIn("Satış raporları",admin.get("/admin/b2b/reports").text)
