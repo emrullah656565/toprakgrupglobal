@@ -90,6 +90,14 @@ def notify(conn, key, state, oid=""):
         queue(conn, row[0], state, row[1], oid)
 
 
+GUEST_ACK = {
+    "tr": ("Talebiniz alındı", "Toprak Grup Global teklif talebiniz alınmıştır. Talebiniz incelendikten sonra sizinle iletişime geçilecektir. Gönderim sonrasında ekranda gösterilen özel takip kodunu saklayın. Bu mesaj fiyat teklifi veya sipariş onayı değildir."),
+    "en": ("Your request was received", "Toprak Grup Global has received your quotation request. We will contact you after reviewing it. Keep the private tracking code displayed after submission. This message is not a quotation or order confirmation."),
+    "fa": ("درخواست شما دریافت شد", "درخواست قیمت شما توسط توپراک گروپ گلوبال دریافت شد. پس از بررسی با شما تماس خواهیم گرفت. کد خصوصی پیگیری نمایش داده شده پس از ارسال را نگه دارید. این پیام پیشنهاد قیمت یا تأیید سفارش نیست."),
+    "ar": ("تم استلام طلبك", "استلمت توبراك جروب جلوبال طلب عرض السعر الخاص بك. سنتواصل معك بعد مراجعته. احتفظ برمز المتابعة الخاص الذي ظهر بعد الإرسال. هذه الرسالة ليست عرض سعر أو تأكيد طلب."),
+}
+
+
 LOGISTICS_TITLES={
     "logistics_update":{"tr":"Sevkiyat güncellendi","en":"Shipment updated","fa":"محموله به‌روزرسانی شد","ar":"تم تحديث الشحنة"},
     "logistics_document":{"tr":"Yeni taşıma belgesi","en":"New shipment document","fa":"سند حمل جدید","ar":"وثيقة شحن جديدة"},
@@ -214,7 +222,7 @@ def drain(db, secret):
                 continue
         base = "https://toprak-grup-admin.onrender.com/b2b/"
         staff = kind.startswith("staff_")
-        title = (LOGISTICS_TITLES[kind][lang] if kind in LOGISTICS_TITLES else "Talebiniz alındı" if kind == "guest_received" else TEXT[kind.removeprefix("staff_")][lang])
+        title = (LOGISTICS_TITLES[kind][lang] if kind in LOGISTICS_TITLES else GUEST_ACK[lang][0] if kind == "guest_received" else TEXT[kind.removeprefix("staff_")][lang])
         if staff:
             is_rfq = detail.startswith("rfq:")
             section = "/orders" if detail and not is_rfq else ""
@@ -248,11 +256,7 @@ def drain(db, secret):
             section = "tracking" if kind=="logistics_update" else "documents"
             body = f"{detail} · {title}\n{base}logistics/{section}?"+urlencode({"order_id":detail,"lang":lang})
         elif kind == "guest_received":
-            body = ("Toprak Grup Global teklif talebiniz alınmıştır. "
-                    "Talebiniz incelendikten sonra sizinle iletişime geçilecektir. "
-                    "Gönderim sonrasında ekranda gösterilen özel takip kodunu saklayın. "
-                    "Bu mesaj fiyat teklifi veya sipariş onayı değildir.\n"
-                    "https://toprak-grup-admin.onrender.com/b2b/track")
+            body = GUEST_ACK[lang][1] + "\n" + base + "track?lang=" + lang
         elif kind in ("verify", "reset"):
             body = (
                 f"{title}\n{base}{kind}?lang={lang}#token={mid}.{digest(secret,mid)}\n\n"
@@ -293,4 +297,5 @@ def install_worker(app, db, secret):
         if task:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
+
 

@@ -41,6 +41,28 @@ class Portal(unittest.TestCase):
             self.assertEqual(msg["Subject"], "Teklif alındı")
             self.assertEqual(msg.get_content().strip(), "Sipariş alındı")
 
+    def test_brevo_request_and_failure(self):
+        import delivery, json
+        from unittest.mock import Mock
+
+        response = Mock(status=201)
+        response.read.return_value = b'{"messageId":"test-fixture-only"}'
+        connection = Mock()
+        connection.getresponse.return_value = response
+        with patch.dict(os.environ, {"BREVO_API_KEY":"fixture-key", "BREVO_SENDER_EMAIL":"sender@example.invalid"}), patch.object(delivery.http.client, "HTTPSConnection", return_value=connection):
+            delivery.send("fixture", "buyer@example.invalid", "Teklif bildirimi", "Test mesajı")
+            args, kwargs = connection.request.call_args
+            self.assertEqual(args, ("POST", "/v3/smtp/email"))
+            payload = json.loads(kwargs["body"])
+            self.assertEqual(payload["sender"]["email"], "sender@example.invalid")
+            self.assertEqual(payload["to"], [{"email":"buyer@example.invalid"}])
+            self.assertEqual(payload["replyTo"], {"email":delivery.MAILBOX})
+            self.assertEqual(payload["subject"], "Teklif bildirimi")
+            response.status = 503
+            with self.assertRaises(RuntimeError):
+                delivery.send("fixture", "buyer@example.invalid", "Teklif bildirimi", "Test mesajı")
+            self.assertEqual(connection.close.call_count, 2)
+
     def test_contact_migration(self):
         import app, delivery
 
@@ -210,3 +232,4 @@ class Portal(unittest.TestCase):
                 for _ in range(8):
                     response = post("forgot", email="nobody@example.com")
                 self.assertEqual(response.status_code, 429)
+

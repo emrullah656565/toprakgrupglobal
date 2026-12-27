@@ -234,7 +234,7 @@ async def security_headers(request: Request, call_next):
     if request.url.path.startswith("/api/public") or request.url.path.startswith("/media/"):
         origin = request.headers.get("origin")
         secondary = "https://toprak-grup-global.onrender.com"
-        if request.url.path == "/api/public/content" and request.method == "GET":
+        if request.url.path in ("/api/public/content", "/api/public/ready") and request.method == "GET":
             response.headers.add_vary_header("Origin")
             response.headers["Access-Control-Allow-Origin"] = secondary if origin == secondary else PUBLIC_ORIGIN
         else:
@@ -257,6 +257,13 @@ def health():
     with db() as conn:
         conn.execute("SELECT order_id FROM b2b_orders LIMIT 1").fetchone()
     return {"status": "ok"}
+
+
+@app.get("/api/public/ready")
+def public_ready():
+    # No customer data, no session, no background keep-alive; check only on demand.
+    health()
+    return JSONResponse({"status": "ok"}, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/admin", response_class=HTMLResponse)
@@ -425,3 +432,4 @@ def public_content(kind: Optional[str] = None):
 
 from b2b import install as install_b2b
 install_b2b(app, db, csrf, verify_csrf, require_user, password_hash, password_ok, templates, SESSION_SECRET)
+

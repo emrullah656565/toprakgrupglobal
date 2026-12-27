@@ -7,17 +7,14 @@ from urllib.parse import urlsplit
 
 api = "https://127.0.0.1:8443"
 site = "https://catalog.test"
-catalog = (
-    (Path(__file__).resolve().parents[1] / "b2b.html")
-    .read_text()
-    .replace("https://toprak-grup-admin.onrender.com", api)
-)
+repo_root = Path(__file__).resolve().parents[1]
 
 
 def route(r):
     url = r.request.url
-    if url.startswith(site + "/b2b.html"):
-        r.fulfill(content_type="text/html; charset=utf-8", body=catalog)
+    if url.startswith(site + "/") and urlsplit(url).path in ("/b2b.html","/en/b2b.html","/fa/b2b.html","/ar/b2b.html","/b2b-catalog.js"):
+        path=urlsplit(url).path.lstrip("/")
+        r.fulfill(content_type="application/javascript" if path.endswith(".js") else "text/html; charset=utf-8", body=(repo_root/path).read_text().replace("https://toprak-grup-admin.onrender.com", api))
     elif url.startswith(site + "/"):
         path = urlsplit(url).path.lstrip("/")
         allowed = {"index.html","site.js","styles.css","lojistik-depolama.html","logistics.css","logistics.js"} | {f"{l}/{name}" for l in ("en","fa","ar") for name in ("index.html","site.js","styles.css","lojistik-depolama.html")}
@@ -105,6 +102,46 @@ with sync_playwright() as pw:
     offline.close()
     print("No JavaScript: 32 product images + project enquiry and 33 quote links, mobile viewport OK")
 
+    # Each locale must be usable by a crawler without JavaScript.
+    for lang in ("tr","en","fa","ar"):
+        off = b.new_page(java_script_enabled=False, viewport={"width":375,"height":820})
+        off.route("**/*", route)
+        location = "/b2b.html" if lang=="tr" else "/"+lang+"/b2b.html"
+        off.goto(site+location)
+        assert off.locator("html").get_attribute("lang")==lang
+        assert off.locator("link[rel=canonical]").get_attribute("href")=="https://toprakgrupglobal.com.tr"+location
+        assert off.locator("link[hreflang]").count()==5
+        assert off.locator("#catalog article").count()==33
+        assert off.locator("#catalog article details p:nth-of-type(3)").count()==33
+        assert off.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        off.close()
+    cold=page()
+    cold.set_viewport_size({"width":375,"height":820})
+    cors={"access-control-allow-origin":site}
+    cold.route("**/api/public/content?*",lambda r:r.fulfill(status=503,headers=cors,json={}))
+    ready_calls=[]
+    def readiness(r):
+        ready_calls.append(1)
+        r.fulfill(status=503 if len(ready_calls)<2 else 200,headers=cors,json={"status":"starting" if len(ready_calls)<2 else "ok"})
+    cold.route("**/api/public/ready",readiness)
+    cold.goto(site+"/b2b.html")
+    cold.locator("#search").fill("GPPS")
+    cold.locator("article input").fill("24 ton")
+    cold.locator("article button").first.click()
+    assert cold.locator("#basketCount").inner_text()=="1"
+    assert cold.locator("#quoteWhatsApp").get_attribute("href").startswith("https://wa.me/905054728985?text=")
+    assert "24%20ton" in cold.locator("#quoteWhatsApp").get_attribute("href")
+    assert cold.locator("#quoteMail").get_attribute("href").startswith("mailto:toprake363@gmail.com")
+    cold.locator("#rfq").click()
+    assert cold.locator("#quoteWait").is_visible()
+    assert "GPPS" in cold.locator("#summary").input_value()
+    cold.wait_for_url("**/b2b/rfq?lang=tr*",timeout=15000)
+    cold.wait_for_selector('textarea[name="products"]')
+    assert "GPPS 1540 — 24 ton" in cold.locator('textarea[name="products"]').input_value()
+    assert len(ready_calls)>=2
+    cold.close()
+    print("Four no-JS locale pages, delayed backend, preserved basket and WhatsApp/email links OK")
+
     p = page()
     p.add_init_script(
         """window.shift=0;new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(!e.hadRecentInput)window.shift+=e.value})).observe({type:"layout-shift",buffered:true})"""
@@ -116,15 +153,15 @@ with sync_playwright() as pw:
     for lang in ("tr", "en", "fa", "ar"):
         prefix = "" if lang == "tr" else lang + "/"
         p.goto(site + "/" + prefix + "index.html")
-        assert p.locator(".hero .actions a").first.get_attribute("href").endswith("b2b.html?lang="+lang)
-        assert p.locator(".header-cta").get_attribute("href").endswith("b2b.html?lang="+lang)
+        assert p.locator(".hero .actions a").first.get_attribute("href").endswith("b2b.html?lang=tr" if lang=="tr" else "/"+lang+"/b2b.html")
+        assert p.locator(".header-cta").get_attribute("href").endswith("b2b.html?lang=tr" if lang=="tr" else "/"+lang+"/b2b.html")
         p.locator(".hero .actions a").first.click()
         p.wait_for_selector("#catalog article")
         assert p.locator("html").get_attribute("lang") == lang
     for width in (1440, 375):
         p.set_viewport_size(dict(width=width, height=820))
         for lang in ("tr", "en", "fa", "ar"):
-            p.goto(site + "/b2b.html?lang=" + lang)
+            p.goto(site + ("/b2b.html" if lang=="tr" else "/"+lang+"/b2b.html"))
             p.wait_for_selector("article")
             assert "yüklenemedi" not in p.inner_text("#status")
             assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
@@ -248,4 +285,5 @@ with sync_playwright() as pw:
     assert not errors, errors
     print("order delivered and manual shipment tracking ok")
     b.close()
+
 

@@ -37,6 +37,12 @@ class RFQTest(unittest.TestCase):
                     foreign.headers["Access-Control-Allow-Origin"],
                     "https://other.example",
                 )
+                ready = c.get("/api/public/ready", headers={"Origin": mirror})
+                self.assertEqual(ready.json(), {"status": "ok"})
+                self.assertEqual(ready.headers["Cache-Control"], "no-store")
+                self.assertEqual(ready.headers["Access-Control-Allow-Origin"], mirror)
+                denied_origin = c.get("/api/public/ready", headers={"Origin": "https://foreign.example"})
+                self.assertNotEqual(denied_origin.headers["Access-Control-Allow-Origin"], "https://foreign.example")
                 private = c.get("/b2b/rfq", headers={"Origin": mirror})
                 self.assertNotIn("Access-Control-Allow-Origin", private.headers)
                 prefill = c.get("/b2b/rfq", params={"products": "GPPS 24 ton <script>"})
@@ -306,3 +312,4 @@ class RFQTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

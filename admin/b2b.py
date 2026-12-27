@@ -211,7 +211,7 @@ def install(
             # For guest requests, send a plain acknowledgment without any secret tracking code.
             # Verified account holders already receive their existing notification above.
             if not customer:
-                delivery.queue(conn, email, "guest_received", "tr")
+                delivery.queue(conn, email, "guest_received", language(request))
         return portal(request, "received", token=token)
 
     @app.get("/b2b/track")
@@ -830,4 +830,5 @@ def install(
 
     from logistics import install as install_logistics
     install_logistics(app, db, csrf, verify_csrf, require_user, identity, address, portal, templates, record)
+
 
