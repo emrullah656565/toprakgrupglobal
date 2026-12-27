@@ -142,6 +142,12 @@ with sync_playwright() as pw:
     cold.close()
     print("Four no-JS locale pages, delayed backend, preserved basket and WhatsApp/email links OK")
 
+    focused=page()
+    focused.goto(site+"/en/b2b.html?q=GPPS%201540")
+    assert focused.locator("#search").input_value()=="GPPS 1540"
+    assert focused.locator("#catalog article").count()==1
+    assert "GPPS" in focused.locator("#catalog article h2").inner_text()
+    focused.close()
     p = page()
     p.add_init_script(
         """window.shift=0;new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(!e.hadRecentInput)window.shift+=e.value})).observe({type:"layout-shift",buffered:true})"""
@@ -154,7 +160,7 @@ with sync_playwright() as pw:
         prefix = "" if lang == "tr" else lang + "/"
         p.goto(site + "/" + prefix + "index.html")
         assert p.locator(".hero .actions a").first.get_attribute("href").endswith("b2b.html?lang=tr" if lang=="tr" else "/"+lang+"/b2b.html")
-        assert p.locator(".header-cta").get_attribute("href").endswith("b2b.html?lang=tr" if lang=="tr" else "/"+lang+"/b2b.html")
+        assert p.locator(".header-cta").get_attribute("href") == ("/b2b.html" if lang=="tr" else "/"+lang+"/b2b.html")
         p.locator(".hero .actions a").first.click()
         p.wait_for_selector("#catalog article")
         assert p.locator("html").get_attribute("lang") == lang
