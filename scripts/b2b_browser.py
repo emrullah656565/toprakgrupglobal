@@ -97,7 +97,8 @@ with sync_playwright() as pw:
     assert offline.locator("#catalog img[fetchpriority=high]").count() == 1
     assert offline.locator("#catalog img").first.evaluate("(img) => img.complete && img.naturalWidth > 0")
     assert "33 ürün" in offline.inner_text("#status")
-    assert offline.locator("#catalog article a").count() == 33
+    assert offline.locator("#catalog article a.catalog-quote").count() == 33
+    assert offline.locator("#catalog article a.catalog-detail").count() == 33
     assert offline.evaluate("document.documentElement.scrollWidth<=innerWidth")
     offline.close()
     print("No JavaScript: 32 product images + project enquiry and 33 quote links, mobile viewport OK")
@@ -113,6 +114,7 @@ with sync_playwright() as pw:
         assert off.locator("link[hreflang]").count()==5
         assert off.locator("#catalog article").count()==33
         assert off.locator("#catalog article details p:nth-of-type(3)").count()==33
+        assert off.locator("#catalog article a.catalog-detail").count()==33
         assert off.evaluate("document.documentElement.scrollWidth<=innerWidth")
         off.close()
     cold=page()
@@ -147,6 +149,7 @@ with sync_playwright() as pw:
     assert focused.locator("#search").input_value()=="GPPS 1540"
     assert focused.locator("#catalog article").count()==1
     assert "GPPS" in focused.locator("#catalog article h2").inner_text()
+    assert focused.locator("#catalog article a.catalog-detail").get_attribute("href")=="/en/gpps-1540.html"
     focused.close()
     p = page()
     p.add_init_script(
