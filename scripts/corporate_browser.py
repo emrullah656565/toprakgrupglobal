@@ -18,10 +18,14 @@ with sync_playwright() as p:
   ctx.route('**/*',lambda route:route.continue_() if route.request.url.startswith(url) else route.abort())
   page=ctx.new_page()
   for lang in ['','en/','fa/','ar/']:
-   for path in ['index.html','kurumsal.html','ticaret-agi.html']:
+   for path in ['index.html','kurumsal.html','ticaret-agi.html','iletisim.html','gpps-1540.html','lastik-granulu.html','muz-ticareti.html','hurma-ticareti.html']:
     page.goto(url+'/'+lang+path,wait_until='domcontentloaded')
     assert page.locator('h1').count()==1
     assert page.locator('link[hreflang]').count()==5
+    assert page.locator('.nav .legal-brand small').count()==0
+    assert page.locator('#navlinks a[data-n="industrial"]').count()==1
+    assert page.locator('.footer-contact a[href="mailto:toprake363@gmail.com"]').count()==1
+    assert 'İç Kapı No:16' in page.locator('.footer-contact').inner_text()
     width_info=page.evaluate('({document:document.documentElement.scrollWidth, viewport:document.documentElement.clientWidth})')
     if width_info['document']>width_info['viewport']+2:fail.append((width,lang,path,width_info))
     if path=='index.html':
@@ -41,8 +45,16 @@ with sync_playwright() as p:
       page.screenshot(path=str(Path(os.environ.get('B2B_SCREENSHOTS', '/tmp'))/f'corporate-{width}.png'),full_page=True)
     elif path=='kurumsal.html':
      assert page.locator('.documents-row a').count()==3
-    else:
+    elif path=='ticaret-agi.html':
      assert page.locator('.trade-map img').get_attribute('src')=='/assets/corporate-trade-map.jpg'
+    elif path=='iletisim.html':
+     assert 'İç Kapı No:16' in page.locator('.details').inner_text()
+     assert 'İç Kapı No:16' in page.locator('.office-card').first.inner_text()
+     assert '90 212 536' not in page.locator('main').inner_text()
+     assert page.locator('main a[href*="/b2b/rfq?lang="]').count()==1
+    else:
+     assert page.locator('.trade-spec dt').count()>=5
+     assert page.locator('main a[href*="b2b.html?q="]').count()==2
    code=lang.strip('/') or 'tr'
    page.goto(url+'/brochure-'+code+'.html',wait_until='domcontentloaded')
    assert page.locator('h1').count()==1
