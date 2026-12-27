@@ -2,7 +2,7 @@ const PAGE=document.body.dataset.page||'';
 document.body.insertAdjacentHTML('afterbegin','<a class="skip-link" href="#main-content">Ana içeriğe geç</a>');
 const main=document.querySelector('main');if(main)main.id='main-content';
 const icon=document.createElement('link');icon.rel='icon';icon.type='image/svg+xml';icon.href='logo.svg';document.head.appendChild(icon);
-if(!document.querySelector('link[rel="canonical"]')){const canonical=document.createElement('link');canonical.rel='canonical';canonical.href='https://toprakgrupglobal.com.tr/'+(location.pathname.split('/').pop()||'');document.head.appendChild(canonical)}
+if(!document.querySelector('link[rel="canonical"]')&&!/noindex/i.test(document.querySelector('meta[name="robots"]')?.content||'')){const canonical=document.createElement('link');canonical.rel='canonical';canonical.href='https://toprakgrupglobal.com.tr/'+(location.pathname.split('/').pop()||'');document.head.appendChild(canonical)}
 const currentFile=location.pathname.split('/').pop()||'index.html';
 if(!document.querySelector('meta[name="robots"]')){const robots=document.createElement('meta');robots.name='robots';robots.content='index,follow,max-image-preview:large';document.head.appendChild(robots)}
 const header=document.getElementById('site-header');
@@ -15,4 +15,5 @@ const form=document.getElementById('quoteForm');if(form)form.addEventListener('s
 document.querySelectorAll('img:not(.logo)').forEach(img=>{if(!img.hasAttribute('loading'))img.loading='lazy';img.decoding='async'});
 const productGrid=document.querySelector('[data-product-grid]');
 if(productGrid){const cards=[...productGrid.querySelectorAll('.product-card')],buttons=[...document.querySelectorAll('[data-filter]')],search=document.getElementById('product-search'),sort=document.getElementById('product-sort');const update=()=>{const active=document.querySelector('[data-filter].active')?.dataset.filter||'all',q=(search?.value||'').toLocaleLowerCase('tr');cards.forEach(card=>{const okCategory=active==='all'||card.dataset.category===active;const okSearch=!q||card.textContent.toLocaleLowerCase('tr').includes(q);card.hidden=!(okCategory&&okSearch)});const visible=cards.filter(c=>!c.hidden);if(sort?.value==='az')visible.sort((a,b)=>a.dataset.name.localeCompare(b.dataset.name,'tr'));if(sort?.value==='za')visible.sort((a,b)=>b.dataset.name.localeCompare(a.dataset.name,'tr'));visible.forEach(c=>productGrid.appendChild(c));const count=document.getElementById('product-count');if(count)count.textContent=`${visible.length} ürün grubu gösteriliyor`};buttons.forEach(b=>b.addEventListener('click',()=>{buttons.forEach(x=>x.classList.remove('active'));b.classList.add('active');update()}));search?.addEventListener('input',update);sort?.addEventListener('change',update);update()}
+
 

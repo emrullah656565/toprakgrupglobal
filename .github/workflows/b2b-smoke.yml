@@ -14,6 +14,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Validate generated multilingual catalogue
+        run: node scripts/build_b2b_locales.cjs --check
       - run: pip install -r admin/requirements.txt httpx pgserver playwright
       - run: cd admin && python -m unittest -v test_b2b test_portal test_offers test_logistics test_logistics_ops
       - run: cd admin && B2B_TEMP_POSTGRES=1 python -m unittest -v test_portal test_offers test_logistics test_logistics_ops
@@ -40,4 +42,5 @@ jobs:
           path: |
             ${{ runner.temp }}/b2b-screenshots
             ${{ runner.temp }}/b2b-local.log
+
 
