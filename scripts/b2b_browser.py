@@ -160,7 +160,7 @@ with sync_playwright() as pw:
         prefix = "" if lang == "tr" else lang + "/"
         p.goto(site + "/" + prefix + "index.html")
         assert p.locator(".hero .actions a").first.get_attribute("href").endswith("b2b.html?lang=tr" if lang=="tr" else "/"+lang+"/b2b.html")
-        assert p.locator(".header-cta").get_attribute("href").endswith("b2b.html?lang=tr" if lang=="tr" else "/"+lang+"/b2b.html")
+        assert p.locator(".header-cta").get_attribute("href") == ("/b2b.html" if lang=="tr" else "/"+lang+"/b2b.html")
         p.locator(".hero .actions a").first.click()
         p.wait_for_selector("#catalog article")
         assert p.locator("html").get_attribute("lang") == lang
