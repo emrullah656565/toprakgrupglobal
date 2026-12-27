@@ -73,7 +73,7 @@ with sync_playwright() as pw:
             if width == 375:
                 lp.locator("#menu").click()
             assert lp.locator('[data-n="logistics"]').is_visible()
-            assert lp.locator('[data-n="logistics"]').get_attribute("href") == "lojistik-depolama.html"
+            assert lp.locator('[data-n="logistics"]').get_attribute("href") == ("/lojistik-depolama.html" if lang=="tr" else "lojistik-depolama.html")
             if width == 375:
                 lp.locator("#menu").click()
                 with lp.expect_navigation() as nav:
