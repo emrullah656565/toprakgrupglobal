@@ -1,0 +1,1289 @@
+[
+  {
+    "slug": "celik-boru",
+    "parent": "celik-yapi-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Çelik boru",
+        "group": "Demir ve Çelik",
+        "spec": "Dış çap × et kalınlığı (mm), boy, çelik kalitesi veya standardı, dikişli/dikişsiz ve varsa kaplama",
+        "shipping": "Bağ/koli veya palet, net tonaj, yükleme ve varış limanı, talep edilen kalite belgesi.",
+        "note": "Boru teklifinde dış çap ve et kalınlığını birlikte belirtin; dikiş, standart ve kaplama tercihleri karşılaştırmayı kolaylaştırır."
+      },
+      "en": {
+        "name": "Steel pipe",
+        "group": "Iron and steel",
+        "spec": "Outside diameter × wall thickness (mm), length, steel grade or standard, welded or seamless, and coating if required",
+        "shipping": "Bundles or pallets, net tonnage, loading and destination port, required quality certificate.",
+        "note": "For pipe quotations, provide outside diameter and wall thickness together; specify seam, standard and coating for comparison."
+      },
+      "fa": {
+        "name": "لوله فولادی",
+        "group": "آهن و فولاد",
+        "spec": "قطر بیرونی × ضخامت دیواره (میلی‌متر)، طول، گرید یا استاندارد فولاد، درزدار یا بدون درز و پوشش در صورت نیاز",
+        "shipping": "بندیل یا پالت، تناژ خالص، محل بارگیری و مقصد، گواهی کیفیت درخواستی.",
+        "note": "در استعلام لوله، قطر خارجی و ضخامت دیواره را هم‌زمان اعلام کنید؛ نوع درز، استاندارد و پوشش امکان مقایسه را فراهم می‌کند."
+      },
+      "ar": {
+        "name": "أنابيب فولاذية",
+        "group": "الحديد والصلب",
+        "spec": "القطر الخارجي × سماكة الجدار (مم)، الطول، درجة الفولاذ أو المواصفة، ملحوم أو غير ملحوم، والطلاء عند الحاجة",
+        "shipping": "حزم أو منصات، الوزن الصافي، ميناء التحميل والوجهة وشهادة الجودة المطلوبة.",
+        "note": "في طلب الأنابيب حدد القطر الخارجي وسماكة الجدار معًا ونوع اللحام والمعيار والطلاء للمقارنة."
+      }
+    },
+    "key": "Çelik boru",
+    "image": "/images/b2b/celik-boru.webp"
+  },
+  {
+    "slug": "celik-profil",
+    "parent": "celik-yapi-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Çelik profil",
+        "group": "Demir ve Çelik",
+        "spec": "Kesit, et kalınlığı, uzunluk",
+        "shipping": "Bağ/koli veya palet, net tonaj, yükleme ve varış limanı, talep edilen kalite belgesi.",
+        "note": ""
+      },
+      "en": {
+        "name": "Steel profile",
+        "group": "Iron and steel",
+        "spec": "Section, wall thickness, length",
+        "shipping": "Bundles or pallets, net tonnage, loading and destination port, required quality certificate.",
+        "note": ""
+      },
+      "fa": {
+        "name": "پروفیل فولادی",
+        "group": "آهن و فولاد",
+        "spec": "مقطع، ضخامت، طول",
+        "shipping": "بندیل یا پالت، تناژ خالص، محل بارگیری و مقصد، گواهی کیفیت درخواستی.",
+        "note": ""
+      },
+      "ar": {
+        "name": "مقاطع فولاذية",
+        "group": "الحديد والصلب",
+        "spec": "المقطع والسماكة والطول",
+        "shipping": "حزم أو منصات، الوزن الصافي، ميناء التحميل والوجهة وشهادة الجودة المطلوبة.",
+        "note": ""
+      }
+    },
+    "key": "Çelik profil",
+    "image": "/images/b2b/celik-profil.webp"
+  },
+  {
+    "slug": "kosebent",
+    "parent": "celik-yapi-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Köşebent",
+        "group": "Demir ve Çelik",
+        "spec": "Kanat ölçüleri, kalınlık, kalite",
+        "shipping": "Bağ/koli veya palet, net tonaj, yükleme ve varış limanı, talep edilen kalite belgesi.",
+        "note": ""
+      },
+      "en": {
+        "name": "Angle steel",
+        "group": "Iron and steel",
+        "spec": "Leg sizes, thickness, grade",
+        "shipping": "Bundles or pallets, net tonnage, loading and destination port, required quality certificate.",
+        "note": ""
+      },
+      "fa": {
+        "name": "نبشی",
+        "group": "آهن و فولاد",
+        "spec": "ابعاد بال، ضخامت، گرید",
+        "shipping": "بندیل یا پالت، تناژ خالص، محل بارگیری و مقصد، گواهی کیفیت درخواستی.",
+        "note": ""
+      },
+      "ar": {
+        "name": "زوايا فولاذية",
+        "group": "الحديد والصلب",
+        "spec": "أبعاد الأجنحة والسماكة والدرجة",
+        "shipping": "حزم أو منصات، الوزن الصافي، ميناء التحميل والوجهة وشهادة الجودة المطلوبة.",
+        "note": ""
+      }
+    },
+    "key": "Köşebent",
+    "image": "/images/b2b/kosebent.webp"
+  },
+  {
+    "slug": "u-profil",
+    "parent": "celik-yapi-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "U profil",
+        "group": "Demir ve Çelik",
+        "spec": "Profil serisi, yükseklik, boy",
+        "shipping": "Bağ/koli veya palet, net tonaj, yükleme ve varış limanı, talep edilen kalite belgesi.",
+        "note": ""
+      },
+      "en": {
+        "name": "U channel",
+        "group": "Iron and steel",
+        "spec": "Channel series, height, length",
+        "shipping": "Bundles or pallets, net tonnage, loading and destination port, required quality certificate.",
+        "note": ""
+      },
+      "fa": {
+        "name": "ناودانی",
+        "group": "آهن و فولاد",
+        "spec": "سری ناودانی، ارتفاع، طول",
+        "shipping": "بندیل یا پالت، تناژ خالص، محل بارگیری و مقصد، گواهی کیفیت درخواستی.",
+        "note": ""
+      },
+      "ar": {
+        "name": "مقاطع U",
+        "group": "الحديد والصلب",
+        "spec": "السلسلة والارتفاع والطول",
+        "shipping": "حزم أو منصات، الوزن الصافي، ميناء التحميل والوجهة وشهادة الجودة المطلوبة.",
+        "note": ""
+      }
+    },
+    "key": "U profil",
+    "image": "/images/b2b/u-profil.webp"
+  },
+  {
+    "slug": "celik-sac",
+    "parent": "celik-yapi-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Çelik sac",
+        "group": "Demir ve Çelik",
+        "spec": "En, boy, kalınlık, yüzey",
+        "shipping": "Bağ/koli veya palet, net tonaj, yükleme ve varış limanı, talep edilen kalite belgesi.",
+        "note": ""
+      },
+      "en": {
+        "name": "Steel sheet",
+        "group": "Iron and steel",
+        "spec": "Width, length, thickness, finish",
+        "shipping": "Bundles or pallets, net tonnage, loading and destination port, required quality certificate.",
+        "note": ""
+      },
+      "fa": {
+        "name": "ورق فولادی",
+        "group": "آهن و فولاد",
+        "spec": "عرض، طول، ضخامت، سطح",
+        "shipping": "بندیل یا پالت، تناژ خالص، محل بارگیری و مقصد، گواهی کیفیت درخواستی.",
+        "note": ""
+      },
+      "ar": {
+        "name": "صفائح فولاذية",
+        "group": "الحديد والصلب",
+        "spec": "العرض والطول والسماكة والتشطيب",
+        "shipping": "حزم أو منصات، الوزن الصافي، ميناء التحميل والوجهة وشهادة الجودة المطلوبة.",
+        "note": ""
+      }
+    },
+    "key": "Çelik sac",
+    "image": "/images/b2b/celik-sac.webp"
+  },
+  {
+    "slug": "celik-yapi-urunleri",
+    "parent": "celik-yapi-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": true,
+    "locales": {
+      "tr": {
+        "name": "Çelik yapı ürünleri",
+        "group": "Demir ve Çelik",
+        "spec": "Kesit standardı, kalite, boy, kaplama",
+        "shipping": "Bağ/koli veya palet, net tonaj, yükleme ve varış limanı, talep edilen kalite belgesi.",
+        "note": "Çelik profil, sac ve bağlantı ürünleri için proje şartnamesi, standart, tonaj ve termin planı üzerinden tedarik araştırması."
+      },
+      "en": {
+        "name": "Structural steel",
+        "group": "Iron and steel",
+        "spec": "Section standard, grade, length, coating",
+        "shipping": "Bundles or pallets, net tonnage, loading and destination port, required quality certificate.",
+        "note": "Sourcing enquiries for structural profiles, sheets and connecting products based on project specification, grade, tonnage and delivery schedule."
+      },
+      "fa": {
+        "name": "فولاد ساختمانی",
+        "group": "آهن و فولاد",
+        "spec": "استاندارد مقطع، گرید، طول، پوشش",
+        "shipping": "بندیل یا پالت، تناژ خالص، محل بارگیری و مقصد، گواهی کیفیت درخواستی.",
+        "note": "بررسی تأمین پروفیل، ورق و اتصالات فولادی بر اساس مشخصات پروژه، استاندارد، تناژ و برنامه تحویل."
+      },
+      "ar": {
+        "name": "الصلب الإنشائي",
+        "group": "الحديد والصلب",
+        "spec": "معيار المقطع والدرجة والطول والطلاء",
+        "shipping": "حزم أو منصات، الوزن الصافي، ميناء التحميل والوجهة وشهادة الجودة المطلوبة.",
+        "note": "طلبات توريد المقاطع والصفائح والوصلات الفولاذية حسب مواصفات المشروع والمعيار والوزن وجدول التسليم."
+      }
+    },
+    "key": "Çelik yapı ürünleri",
+    "image": "/images/b2b/celik-yapi-urunleri.webp"
+  },
+  {
+    "slug": "gpps-1540",
+    "parent": "plastik-hammaddeler",
+    "preserve": true,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "GPPS 1540",
+        "group": "Plastik ve Petrokimya",
+        "spec": "GPPS 1540 · MFR, renk, ambalaj",
+        "shipping": "Torba, jumbo veya dökme ambalaj; parti miktarı, COA/TDS talebi ve teslim noktası.",
+        "note": ""
+      },
+      "en": {
+        "name": "GPPS 1540",
+        "group": "Plastics and petrochemicals",
+        "spec": "GPPS 1540 · MFR, colour, packaging",
+        "shipping": "Bag, jumbo or bulk; lot quantity, requested COA/TDS and delivery point.",
+        "note": ""
+      },
+      "fa": {
+        "name": "GPPS 1540",
+        "group": "پلاستیک و پتروشیمی",
+        "spec": "GPPS 1540 · شاخص جریان مذاب، رنگ، بسته‌بندی",
+        "shipping": "کیسه، جامبو یا فله؛ مقدار محموله، درخواست COA/TDS و محل تحویل.",
+        "note": ""
+      },
+      "ar": {
+        "name": "GPPS 1540",
+        "group": "البلاستيك والبتروكيماويات",
+        "spec": "GPPS 1540 · معدل تدفق المصهور واللون والتعبئة",
+        "shipping": "أكياس أو جامبو أو سائب؛ كمية الدفعة وطلب COA/TDS ونقطة التسليم.",
+        "note": ""
+      }
+    },
+    "key": "GPPS 1540",
+    "image": "/images/b2b/gpps-1540.webp"
+  },
+  {
+    "slug": "pp",
+    "parent": "plastik-hammaddeler",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "PP",
+        "group": "Plastik ve Petrokimya",
+        "spec": "PP · Homopolimer veya kopolimer, MFR",
+        "shipping": "Torba, jumbo veya dökme ambalaj; parti miktarı, COA/TDS talebi ve teslim noktası.",
+        "note": "Polipropilen (PP) talebinde enjeksiyon, film veya diğer işleme yöntemini ve homopolimer/kopolimer sınıfını belirtin."
+      },
+      "en": {
+        "name": "PP",
+        "group": "Plastics and petrochemicals",
+        "spec": "PP · Homopolymer or copolymer, MFR",
+        "shipping": "Bag, jumbo or bulk; lot quantity, requested COA/TDS and delivery point.",
+        "note": "For polypropylene (PP), specify injection moulding, film or another processing method and the homopolymer/copolymer grade."
+      },
+      "fa": {
+        "name": "PP",
+        "group": "پلاستیک و پتروشیمی",
+        "spec": "PP · هموپلیمر یا کوپلیمر، شاخص جریان مذاب",
+        "shipping": "کیسه، جامبو یا فله؛ مقدار محموله، درخواست COA/TDS و محل تحویل.",
+        "note": "برای پلی‌پروپیلن (PP)، روش تزریق، فیلم یا فرآیند دیگر و گرید هموپلیمر یا کوپلیمر را تعیین کنید."
+      },
+      "ar": {
+        "name": "PP",
+        "group": "البلاستيك والبتروكيماويات",
+        "spec": "PP · بوليمر متجانس أو مشترك ومعدل التدفق",
+        "shipping": "أكياس أو جامبو أو سائب؛ كمية الدفعة وطلب COA/TDS ونقطة التسليم.",
+        "note": "للبولي بروبيلين (PP)، حدد القولبة بالحقن أو الأفلام أو طريقة معالجة أخرى ودرجة البوليمر المتجانس أو المشترك."
+      }
+    },
+    "key": "PP",
+    "image": "/images/b2b/pp.webp"
+  },
+  {
+    "slug": "plastik-hammaddeler",
+    "parent": "plastik-hammaddeler",
+    "preserve": false,
+    "service": false,
+    "category_page": true,
+    "locales": {
+      "tr": {
+        "name": "Plastik hammaddeleri",
+        "group": "Plastik ve Petrokimya",
+        "spec": "Polimer türü, sınıf, kullanım alanı",
+        "shipping": "Torba, jumbo veya dökme ambalaj; parti miktarı, COA/TDS talebi ve teslim noktası.",
+        "note": "GPPS 1540 ve PP başta olmak üzere ürün kodu, MFI, kullanım alanı, numune ve belge gereksinimlerine göre endüstriyel hammadde araştırması."
+      },
+      "en": {
+        "name": "Plastic raw materials",
+        "group": "Plastics and petrochemicals",
+        "spec": "Polymer type, grade, application",
+        "shipping": "Bag, jumbo or bulk; lot quantity, requested COA/TDS and delivery point.",
+        "note": "Industrial polymer sourcing including GPPS 1540 and PP: specify grade, melt flow, application, sample and documentation requirements."
+      },
+      "fa": {
+        "name": "مواد اولیه پلاستیک",
+        "group": "پلاستیک و پتروشیمی",
+        "spec": "نوع پلیمر، گرید، کاربرد",
+        "shipping": "کیسه، جامبو یا فله؛ مقدار محموله، درخواست COA/TDS و محل تحویل.",
+        "note": "بررسی تأمین پلیمرهای صنعتی از جمله GPPS 1540 و PP بر اساس گرید، شاخص جریان مذاب، کاربرد، نمونه و مدارک مورد نیاز."
+      },
+      "ar": {
+        "name": "مواد بلاستيكية خام",
+        "group": "البلاستيك والبتروكيماويات",
+        "spec": "نوع البوليمر والدرجة والاستخدام",
+        "shipping": "أكياس أو جامبو أو سائب؛ كمية الدفعة وطلب COA/TDS ونقطة التسليم.",
+        "note": "توريد البوليمرات الصناعية ومنها GPPS 1540 وPP حسب الدرجة ومعدل تدفق المصهور والاستخدام والعينات والوثائق المطلوبة."
+      }
+    },
+    "key": "Plastik hammaddeleri",
+    "image": "/images/b2b/plastik-hammaddeleri.webp"
+  },
+  {
+    "slug": "rulman",
+    "parent": "endustriyel-yedek-parca",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Rulman",
+        "group": "Endüstriyel Yedek Parça",
+        "spec": "İç ve dış çap, genişlik, boşluk sınıfı",
+        "shipping": "Parça numarası, adet, koruyucu ambalaj ve sevkiyat adresi; uygunluk belgeleri talep üzerine.",
+        "note": ""
+      },
+      "en": {
+        "name": "Bearings",
+        "group": "Industrial spare parts",
+        "spec": "Bore, outer diameter, width, clearance",
+        "shipping": "Part number, unit count, protective packaging, delivery address and requested conformity documents.",
+        "note": ""
+      },
+      "fa": {
+        "name": "بلبرینگ",
+        "group": "قطعات یدکی صنعتی",
+        "spec": "قطر داخلی و خارجی، پهنا، لقی",
+        "shipping": "شماره قطعه، تعداد، بسته‌بندی محافظ و نشانی تحویل؛ مدارک انطباق در صورت درخواست.",
+        "note": ""
+      },
+      "ar": {
+        "name": "محامل",
+        "group": "قطع الغيار الصناعية",
+        "spec": "القطر الداخلي والخارجي والعرض والخلوص",
+        "shipping": "رقم القطعة والعدد والتعبئة الواقية وعنوان التسليم ووثائق المطابقة المطلوبة.",
+        "note": ""
+      }
+    },
+    "key": "Rulman",
+    "image": "/images/b2b/rulman.webp"
+  },
+  {
+    "slug": "hidrolik-pompa",
+    "parent": "endustriyel-yedek-parca",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Hidrolik pompa",
+        "group": "Endüstriyel Yedek Parça",
+        "spec": "Debi, çalışma basıncı, mil tipi",
+        "shipping": "Parça numarası, adet, koruyucu ambalaj ve sevkiyat adresi; uygunluk belgeleri talep üzerine.",
+        "note": ""
+      },
+      "en": {
+        "name": "Hydraulic pump",
+        "group": "Industrial spare parts",
+        "spec": "Flow rate, working pressure, shaft type",
+        "shipping": "Part number, unit count, protective packaging, delivery address and requested conformity documents.",
+        "note": ""
+      },
+      "fa": {
+        "name": "پمپ هیدرولیک",
+        "group": "قطعات یدکی صنعتی",
+        "spec": "دبی، فشار کاری، نوع محور",
+        "shipping": "شماره قطعه، تعداد، بسته‌بندی محافظ و نشانی تحویل؛ مدارک انطباق در صورت درخواست.",
+        "note": ""
+      },
+      "ar": {
+        "name": "مضخة هيدروليكية",
+        "group": "قطع الغيار الصناعية",
+        "spec": "التدفق وضغط التشغيل ونوع العمود",
+        "shipping": "رقم القطعة والعدد والتعبئة الواقية وعنوان التسليم ووثائق المطابقة المطلوبة.",
+        "note": ""
+      }
+    },
+    "key": "Hidrolik pompa",
+    "image": "/images/b2b/hidrolik-pompa.webp"
+  },
+  {
+    "slug": "filtre",
+    "parent": "endustriyel-yedek-parca",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Filtre",
+        "group": "Endüstriyel Yedek Parça",
+        "spec": "OEM kodu, mikron değeri, bağlantı",
+        "shipping": "Parça numarası, adet, koruyucu ambalaj ve sevkiyat adresi; uygunluk belgeleri talep üzerine.",
+        "note": ""
+      },
+      "en": {
+        "name": "Filters",
+        "group": "Industrial spare parts",
+        "spec": "OEM code, micron rating, connection",
+        "shipping": "Part number, unit count, protective packaging, delivery address and requested conformity documents.",
+        "note": ""
+      },
+      "fa": {
+        "name": "فیلتر",
+        "group": "قطعات یدکی صنعتی",
+        "spec": "کد قطعه، درجه فیلتراسیون، اتصال",
+        "shipping": "شماره قطعه، تعداد، بسته‌بندی محافظ و نشانی تحویل؛ مدارک انطباق در صورت درخواست.",
+        "note": ""
+      },
+      "ar": {
+        "name": "مرشحات",
+        "group": "قطع الغيار الصناعية",
+        "spec": "رقم القطعة ودقة الترشيح والوصلة",
+        "shipping": "رقم القطعة والعدد والتعبئة الواقية وعنوان التسليم ووثائق المطابقة المطلوبة.",
+        "note": ""
+      }
+    },
+    "key": "Filtre",
+    "image": "/images/b2b/filtre.webp"
+  },
+  {
+    "slug": "disli",
+    "parent": "endustriyel-yedek-parca",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Dişli",
+        "group": "Endüstriyel Yedek Parça",
+        "spec": "Modül, diş sayısı, mil çapı",
+        "shipping": "Parça numarası, adet, koruyucu ambalaj ve sevkiyat adresi; uygunluk belgeleri talep üzerine.",
+        "note": ""
+      },
+      "en": {
+        "name": "Gears",
+        "group": "Industrial spare parts",
+        "spec": "Module, tooth count, shaft diameter",
+        "shipping": "Part number, unit count, protective packaging, delivery address and requested conformity documents.",
+        "note": ""
+      },
+      "fa": {
+        "name": "چرخ‌دنده",
+        "group": "قطعات یدکی صنعتی",
+        "spec": "مدول، تعداد دندانه، قطر محور",
+        "shipping": "شماره قطعه، تعداد، بسته‌بندی محافظ و نشانی تحویل؛ مدارک انطباق در صورت درخواست.",
+        "note": ""
+      },
+      "ar": {
+        "name": "تروس",
+        "group": "قطع الغيار الصناعية",
+        "spec": "الموديول وعدد الأسنان وقطر العمود",
+        "shipping": "رقم القطعة والعدد والتعبئة الواقية وعنوان التسليم ووثائق المطابقة المطلوبة.",
+        "note": ""
+      }
+    },
+    "key": "Dişli",
+    "image": "/images/b2b/disli.webp"
+  },
+  {
+    "slug": "is-makinesi-parcalari",
+    "parent": "endustriyel-yedek-parca",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "İş makinesi parçaları",
+        "group": "Endüstriyel Yedek Parça",
+        "spec": "Makine modeli, seri ve parça numarası",
+        "shipping": "Parça numarası, adet, koruyucu ambalaj ve sevkiyat adresi; uygunluk belgeleri talep üzerine.",
+        "note": ""
+      },
+      "en": {
+        "name": "Heavy equipment parts",
+        "group": "Industrial spare parts",
+        "spec": "Machine model, serial and part number",
+        "shipping": "Part number, unit count, protective packaging, delivery address and requested conformity documents.",
+        "note": ""
+      },
+      "fa": {
+        "name": "قطعات ماشین‌آلات سنگین",
+        "group": "قطعات یدکی صنعتی",
+        "spec": "مدل، شماره سریال و شماره قطعه",
+        "shipping": "شماره قطعه، تعداد، بسته‌بندی محافظ و نشانی تحویل؛ مدارک انطباق در صورت درخواست.",
+        "note": ""
+      },
+      "ar": {
+        "name": "قطع المعدات الثقيلة",
+        "group": "قطع الغيار الصناعية",
+        "spec": "طراز الآلة والرقم التسلسلي ورقم القطعة",
+        "shipping": "رقم القطعة والعدد والتعبئة الواقية وعنوان التسليم ووثائق المطابقة المطلوبة.",
+        "note": ""
+      }
+    },
+    "key": "İş makinesi parçaları",
+    "image": "/images/b2b/is-makinesi-parcalari.webp"
+  },
+  {
+    "slug": "fasulye",
+    "parent": "tarim-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Fasulye",
+        "group": "Gıda ve Bakliyat",
+        "spec": "Çeşit, kalibre, hasat yılı",
+        "shipping": "Net ağırlık, çuval/koli, hasat veya üretim yılı, istenen analiz ve gıda belgeleri; varış noktası.",
+        "note": ""
+      },
+      "en": {
+        "name": "Beans",
+        "group": "Food and pulses",
+        "spec": "Variety, size, harvest year",
+        "shipping": "Net weight, sacks or cartons, harvest or production year, required analyses and food documents; destination.",
+        "note": ""
+      },
+      "fa": {
+        "name": "لوبیا",
+        "group": "مواد غذایی و حبوبات",
+        "spec": "نوع، اندازه، سال برداشت",
+        "shipping": "وزن خالص، کیسه یا کارتن، سال برداشت یا تولید، آزمایش و مدارک غذایی موردنیاز؛ مقصد.",
+        "note": ""
+      },
+      "ar": {
+        "name": "فاصوليا",
+        "group": "الأغذية والبقوليات",
+        "spec": "الصنف والحجم وسنة الحصاد",
+        "shipping": "الوزن الصافي والأكياس أو الكراتين وسنة الحصاد أو الإنتاج والتحاليل والوثائق المطلوبة والوجهة.",
+        "note": ""
+      }
+    },
+    "key": "Fasulye",
+    "image": "/images/b2b/fasulye.webp"
+  },
+  {
+    "slug": "bakla",
+    "parent": "tarim-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Bakla",
+        "group": "Gıda ve Bakliyat",
+        "spec": "Tane boyu, nem, paket ağırlığı",
+        "shipping": "Net ağırlık, çuval/koli, hasat veya üretim yılı, istenen analiz ve gıda belgeleri; varış noktası.",
+        "note": ""
+      },
+      "en": {
+        "name": "Broad beans",
+        "group": "Food and pulses",
+        "spec": "Bean size, moisture, pack weight",
+        "shipping": "Net weight, sacks or cartons, harvest or production year, required analyses and food documents; destination.",
+        "note": ""
+      },
+      "fa": {
+        "name": "باقلا",
+        "group": "مواد غذایی و حبوبات",
+        "spec": "اندازه، رطوبت، وزن بسته",
+        "shipping": "وزن خالص، کیسه یا کارتن، سال برداشت یا تولید، آزمایش و مدارک غذایی موردنیاز؛ مقصد.",
+        "note": ""
+      },
+      "ar": {
+        "name": "فول",
+        "group": "الأغذية والبقوليات",
+        "spec": "حجم الحبة والرطوبة ووزن العبوة",
+        "shipping": "الوزن الصافي والأكياس أو الكراتين وسنة الحصاد أو الإنتاج والتحاليل والوثائق المطلوبة والوجهة.",
+        "note": ""
+      }
+    },
+    "key": "Bakla",
+    "image": "/images/b2b/bakla.webp"
+  },
+  {
+    "slug": "seker-ticareti",
+    "parent": "tarim-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Şeker",
+        "group": "Gıda ve Bakliyat",
+        "spec": "ICUMSA renk değeri, polarizasyon, ambalaj",
+        "shipping": "Net ağırlık, çuval/koli, hasat veya üretim yılı, istenen analiz ve gıda belgeleri; varış noktası.",
+        "note": "Brezilya menşeli şekerin Afganistan pazarına proje bazlı tedarikinde ICUMSA, polarizasyon, 50 kg torba veya özel ambalaj, tonaj ve transit rota talebinizi belirtin."
+      },
+      "en": {
+        "name": "Sugar",
+        "group": "Food and pulses",
+        "spec": "ICUMSA colour, polarisation, packaging",
+        "shipping": "Net weight, sacks or cartons, harvest or production year, required analyses and food documents; destination.",
+        "note": "For project-based Brazilian sugar sourcing to Afghanistan, specify ICUMSA, polarisation, 50 kg bags or other packaging, tonnage and transit route."
+      },
+      "fa": {
+        "name": "شکر",
+        "group": "مواد غذایی و حبوبات",
+        "spec": "رنگ ایکومسا، پلاریزاسیون، بسته‌بندی",
+        "shipping": "وزن خالص، کیسه یا کارتن، سال برداشت یا تولید، آزمایش و مدارک غذایی موردنیاز؛ مقصد.",
+        "note": "برای تأمین پروژه‌ای شکر برزیل به افغانستان، رنگ ICUMSA، پلاریزاسیون، کیسه ۵۰ کیلویی یا بسته‌بندی دیگر، تناژ و مسیر ترانزیت را مشخص کنید."
+      },
+      "ar": {
+        "name": "سكر",
+        "group": "الأغذية والبقوليات",
+        "spec": "لون إيكومسا والاستقطاب والتعبئة",
+        "shipping": "الوزن الصافي والأكياس أو الكراتين وسنة الحصاد أو الإنتاج والتحاليل والوثائق المطلوبة والوجهة.",
+        "note": "لتوريد السكر البرازيلي إلى أفغانستان حسب المشروع، حدد ICUMSA والاستقطاب وأكياس 50 كغ أو تعبئة أخرى والوزن ومسار العبور."
+      }
+    },
+    "key": "Şeker",
+    "image": "/images/b2b/seker.webp"
+  },
+  {
+    "slug": "yer-fistigi",
+    "parent": "tarim-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Yer fıstığı",
+        "group": "Gıda ve Bakliyat",
+        "spec": "Kalibre, kabuk durumu, aflatoksin analizi",
+        "shipping": "Net ağırlık, çuval/koli, hasat veya üretim yılı, istenen analiz ve gıda belgeleri; varış noktası.",
+        "note": ""
+      },
+      "en": {
+        "name": "Peanuts",
+        "group": "Food and pulses",
+        "spec": "Size, shelling, aflatoxin analysis",
+        "shipping": "Net weight, sacks or cartons, harvest or production year, required analyses and food documents; destination.",
+        "note": ""
+      },
+      "fa": {
+        "name": "بادام زمینی",
+        "group": "مواد غذایی و حبوبات",
+        "spec": "اندازه، وضعیت پوست، آزمایش آفلاتوکسین",
+        "shipping": "وزن خالص، کیسه یا کارتن، سال برداشت یا تولید، آزمایش و مدارک غذایی موردنیاز؛ مقصد.",
+        "note": ""
+      },
+      "ar": {
+        "name": "فول سوداني",
+        "group": "الأغذية والبقوليات",
+        "spec": "الحجم والقشرة وتحليل الأفلاتوكسين",
+        "shipping": "الوزن الصافي والأكياس أو الكراتين وسنة الحصاد أو الإنتاج والتحاليل والوثائق المطلوبة والوجهة.",
+        "note": ""
+      }
+    },
+    "key": "Yer fıstığı",
+    "image": "/images/b2b/yer-fistigi.webp"
+  },
+  {
+    "slug": "muz-ticareti",
+    "parent": "tarim-urunleri",
+    "preserve": true,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Muz",
+        "group": "Meyve ve Sebze",
+        "spec": "Kalibre, olgunluk, koli ağırlığı",
+        "shipping": "Kalibre, koli net ağırlığı, sıcaklık/soğuk zincir gereksinimi, hasat zamanı ve varış noktası.",
+        "note": ""
+      },
+      "en": {
+        "name": "Bananas",
+        "group": "Fruit and vegetables",
+        "spec": "Size, ripeness, carton weight",
+        "shipping": "Size, carton net weight, temperature/cold-chain needs, harvest timing and destination.",
+        "note": ""
+      },
+      "fa": {
+        "name": "موز",
+        "group": "میوه و سبزیجات",
+        "spec": "اندازه، رسیدگی، وزن کارتن",
+        "shipping": "اندازه، وزن خالص کارتن، نیاز دمایی یا زنجیره سرد، زمان برداشت و مقصد.",
+        "note": ""
+      },
+      "ar": {
+        "name": "موز",
+        "group": "الفواكه والخضروات",
+        "spec": "الحجم والنضج ووزن الصندوق",
+        "shipping": "الحجم والوزن الصافي للكرتون ومتطلبات الحرارة والسلسلة الباردة وموعد الحصاد والوجهة.",
+        "note": ""
+      }
+    },
+    "key": "Muz",
+    "image": "/images/b2b/muz.webp"
+  },
+  {
+    "slug": "karpuz-ticareti",
+    "parent": "tarim-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Karpuz",
+        "group": "Meyve ve Sebze",
+        "spec": "Adet ağırlığı, çeşit, Brix",
+        "shipping": "Kalibre, koli net ağırlığı, sıcaklık/soğuk zincir gereksinimi, hasat zamanı ve varış noktası.",
+        "note": "Sezonluk toptan karpuz için hasat zamanı, çeşit, kalite sınıfı, ortalama ağırlık ve yükleme yöntemini hedef pazara göre planlayın."
+      },
+      "en": {
+        "name": "Watermelon",
+        "group": "Fruit and vegetables",
+        "spec": "Fruit weight, variety, Brix",
+        "shipping": "Size, carton net weight, temperature/cold-chain needs, harvest timing and destination.",
+        "note": "Plan wholesale watermelon enquiries by season, variety, quality class, average weight and loading method for the destination market."
+      },
+      "fa": {
+        "name": "هندوانه",
+        "group": "میوه و سبزیجات",
+        "spec": "وزن هر عدد، نوع، بریکس",
+        "shipping": "اندازه، وزن خالص کارتن، نیاز دمایی یا زنجیره سرد، زمان برداشت و مقصد.",
+        "note": "درخواست عمده هندوانه را بر اساس فصل، رقم، درجه کیفیت، وزن متوسط و روش بارگیری برای بازار مقصد تنظیم کنید."
+      },
+      "ar": {
+        "name": "بطيخ",
+        "group": "الفواكه والخضروات",
+        "spec": "وزن الثمرة والصنف والبريكس",
+        "shipping": "الحجم والوزن الصافي للكرتون ومتطلبات الحرارة والسلسلة الباردة وموعد الحصاد والوجهة.",
+        "note": "خطط لطلب البطيخ بالجملة حسب الموسم والصنف ودرجة الجودة ومتوسط الوزن وطريقة التحميل في السوق المستهدف."
+      }
+    },
+    "key": "Karpuz",
+    "image": "/images/b2b/karpuz.webp"
+  },
+  {
+    "slug": "iran-domatesi",
+    "parent": "tarim-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Domates",
+        "group": "Meyve ve Sebze",
+        "spec": "Çeşit, çap, olgunluk derecesi",
+        "shipping": "Kalibre, koli net ağırlığı, sıcaklık/soğuk zincir gereksinimi, hasat zamanı ve varış noktası.",
+        "note": "İran menşeli taze domates için hasat ve yükleme zamanı, kalite, ambalaj, soğutmalı taşıma ve sınır belgelerinin koordinasyonu."
+      },
+      "en": {
+        "name": "Tomatoes",
+        "group": "Fruit and vegetables",
+        "spec": "Variety, diameter, ripeness",
+        "shipping": "Size, carton net weight, temperature/cold-chain needs, harvest timing and destination.",
+        "note": "Fresh Iranian tomato sourcing enquiries: specify harvest/loading schedule, quality, packaging, refrigerated transport and border documentation."
+      },
+      "fa": {
+        "name": "گوجه فرنگی",
+        "group": "میوه و سبزیجات",
+        "spec": "نوع، قطر، رسیدگی",
+        "shipping": "اندازه، وزن خالص کارتن، نیاز دمایی یا زنجیره سرد، زمان برداشت و مقصد.",
+        "note": "استعلام تأمین گوجه فرنگی تازه ایران: زمان برداشت و بارگیری، کیفیت، بسته‌بندی، حمل سردخانه‌ای و اسناد مرزی."
+      },
+      "ar": {
+        "name": "طماطم",
+        "group": "الفواكه والخضروات",
+        "spec": "الصنف والقطر ودرجة النضج",
+        "shipping": "الحجم والوزن الصافي للكرتون ومتطلبات الحرارة والسلسلة الباردة وموعد الحصاد والوجهة.",
+        "note": "طلبات توريد الطماطم الإيرانية الطازجة: وقت الحصاد والتحميل والجودة والتعبئة والنقل المبرد والوثائق الحدودية."
+      }
+    },
+    "key": "Domates",
+    "image": "/images/b2b/domates.webp"
+  },
+  {
+    "slug": "hurma-ticareti",
+    "parent": "tarim-urunleri",
+    "preserve": true,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Hurma",
+        "group": "Meyve ve Sebze",
+        "spec": "Çeşit, nem oranı, paket tipi",
+        "shipping": "Kalibre, koli net ağırlığı, sıcaklık/soğuk zincir gereksinimi, hasat zamanı ve varış noktası.",
+        "note": ""
+      },
+      "en": {
+        "name": "Dates",
+        "group": "Fruit and vegetables",
+        "spec": "Variety, moisture, pack type",
+        "shipping": "Size, carton net weight, temperature/cold-chain needs, harvest timing and destination.",
+        "note": ""
+      },
+      "fa": {
+        "name": "خرما",
+        "group": "میوه و سبزیجات",
+        "spec": "نوع، رطوبت، بسته‌بندی",
+        "shipping": "اندازه، وزن خالص کارتن، نیاز دمایی یا زنجیره سرد، زمان برداشت و مقصد.",
+        "note": ""
+      },
+      "ar": {
+        "name": "تمور",
+        "group": "الفواكه والخضروات",
+        "spec": "الصنف والرطوبة ونوع العبوة",
+        "shipping": "الحجم والوزن الصافي للكرتون ومتطلبات الحرارة والسلسلة الباردة وموعد الحصاد والوجهة.",
+        "note": ""
+      }
+    },
+    "key": "Hurma",
+    "image": "/images/b2b/hurma.webp"
+  },
+  {
+    "slug": "rezene",
+    "parent": "tarim-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Rezene",
+        "group": "Baharat ve Tohum",
+        "spec": "Saflık, nem, uçucu yağ oranı",
+        "shipping": "Saflık ve nem beklentisi, paket net ağırlığı, analiz belgesi ve teslim noktası.",
+        "note": ""
+      },
+      "en": {
+        "name": "Fennel",
+        "group": "Spices and seeds",
+        "spec": "Purity, moisture, volatile oil",
+        "shipping": "Purity and moisture requirements, pack net weight, analysis certificate and delivery point.",
+        "note": ""
+      },
+      "fa": {
+        "name": "رازیانه",
+        "group": "ادویه و دانه‌ها",
+        "spec": "خلوص، رطوبت، اسانس",
+        "shipping": "خلوص و رطوبت موردنیاز، وزن خالص بسته، گواهی آزمایش و محل تحویل.",
+        "note": ""
+      },
+      "ar": {
+        "name": "شمر",
+        "group": "التوابل والبذور",
+        "spec": "النقاء والرطوبة والزيت الطيار",
+        "shipping": "متطلبات النقاء والرطوبة والوزن الصافي للعبوة وشهادة التحليل ونقطة التسليم.",
+        "note": ""
+      }
+    },
+    "key": "Rezene",
+    "image": "/images/b2b/rezene.webp"
+  },
+  {
+    "slug": "anason",
+    "parent": "tarim-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Anason",
+        "group": "Baharat ve Tohum",
+        "spec": "Menşe, saflık, hasat yılı",
+        "shipping": "Saflık ve nem beklentisi, paket net ağırlığı, analiz belgesi ve teslim noktası.",
+        "note": ""
+      },
+      "en": {
+        "name": "Anise",
+        "group": "Spices and seeds",
+        "spec": "Origin, purity, harvest year",
+        "shipping": "Purity and moisture requirements, pack net weight, analysis certificate and delivery point.",
+        "note": ""
+      },
+      "fa": {
+        "name": "انیسون",
+        "group": "ادویه و دانه‌ها",
+        "spec": "مبدأ، خلوص، سال برداشت",
+        "shipping": "خلوص و رطوبت موردنیاز، وزن خالص بسته، گواهی آزمایش و محل تحویل.",
+        "note": ""
+      },
+      "ar": {
+        "name": "يانسون",
+        "group": "التوابل والبذور",
+        "spec": "المنشأ والنقاء وسنة الحصاد",
+        "shipping": "متطلبات النقاء والرطوبة والوزن الصافي للعبوة وشهادة التحليل ونقطة التسليم.",
+        "note": ""
+      }
+    },
+    "key": "Anason",
+    "image": "/images/b2b/anason.webp"
+  },
+  {
+    "slug": "karaman-kimyonu",
+    "parent": "tarim-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Karaman kimyonu",
+        "group": "Baharat ve Tohum",
+        "spec": "Botanik ad, saflık, nem",
+        "shipping": "Saflık ve nem beklentisi, paket net ağırlığı, analiz belgesi ve teslim noktası.",
+        "note": ""
+      },
+      "en": {
+        "name": "Caraway",
+        "group": "Spices and seeds",
+        "spec": "Botanical name, purity, moisture",
+        "shipping": "Purity and moisture requirements, pack net weight, analysis certificate and delivery point.",
+        "note": ""
+      },
+      "fa": {
+        "name": "زیره سیاه",
+        "group": "ادویه و دانه‌ها",
+        "spec": "نام گیاه، خلوص، رطوبت",
+        "shipping": "خلوص و رطوبت موردنیاز، وزن خالص بسته، گواهی آزمایش و محل تحویل.",
+        "note": ""
+      },
+      "ar": {
+        "name": "كراوية",
+        "group": "التوابل والبذور",
+        "spec": "الاسم النباتي والنقاء والرطوبة",
+        "shipping": "متطلبات النقاء والرطوبة والوزن الصافي للعبوة وشهادة التحليل ونقطة التسليم.",
+        "note": ""
+      }
+    },
+    "key": "Karaman kimyonu",
+    "image": "/images/b2b/karaman-kimyonu.webp"
+  },
+  {
+    "slug": "oto-lastikleri",
+    "parent": "oto-lastikleri",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Otomotiv lastikleri",
+        "group": "Lastik ve Kauçuk",
+        "spec": "Ebat, yük ve hız endeksi, mevsim",
+        "shipping": "Adet veya ton, palet/jumbo ambalaj tercihi, ürün sınıfı ve teslimat yeri.",
+        "note": "Binek ve ticari araçlar için 13–21 jant aralığında yaz, kış ve dört mevsim lastik talepleri. Marka, ebat, endeks ve miktarı belirtin; perakende için mağazamızı kullanın."
+      },
+      "en": {
+        "name": "Automotive tyres",
+        "group": "Tyres and rubber",
+        "spec": "Size, load and speed ratings, season",
+        "shipping": "Units or tonnes, pallet/jumbo packaging preference, product grade and delivery location.",
+        "note": "Passenger and commercial tyre enquiries in 13–21 inch sizes for summer, winter and all-season use. Specify brand, size, rating and quantity; visit our store for retail."
+      },
+      "fa": {
+        "name": "لاستیک خودرو",
+        "group": "لاستیک و کائوچو",
+        "spec": "ابعاد، شاخص بار و سرعت، فصل",
+        "shipping": "تعداد یا تن، ترجیح بسته‌بندی پالت یا جامبو، رده محصول و محل تحویل.",
+        "note": "استعلام تایر سواری و تجاری در سایز رینگ ۱۳ تا ۲۱ اینچ برای تابستان، زمستان و چهار فصل. برند، اندازه، شاخص و تعداد را مشخص کنید؛ برای خرده‌فروشی به فروشگاه بروید."
+      },
+      "ar": {
+        "name": "إطارات السيارات",
+        "group": "الإطارات والمطاط",
+        "spec": "المقاس ومؤشر الحمولة والسرعة والموسم",
+        "shipping": "العدد أو الأطنان وتفضيل تعبئة المنصات أو الجامبو وفئة المنتج ومكان التسليم.",
+        "note": "طلبات إطارات سيارات الركاب والمركبات التجارية بمقاسات 13–21 بوصة للصيف والشتاء وجميع الفصول. حدد العلامة والمقاس والمؤشر والكمية؛ للتجزئة تفضل بزيارة المتجر."
+      }
+    },
+    "key": "Otomotiv lastikleri",
+    "image": "/images/b2b/otomotiv-lastikleri.webp"
+  },
+  {
+    "slug": "lastik-granulu",
+    "parent": "urunler",
+    "preserve": true,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Lastik granülü",
+        "group": "Lastik ve Kauçuk",
+        "spec": "Tane aralığı, elek analizi, lif ve metal oranı",
+        "shipping": "Adet veya ton, palet/jumbo ambalaj tercihi, ürün sınıfı ve teslimat yeri.",
+        "note": ""
+      },
+      "en": {
+        "name": "Rubber granules",
+        "group": "Tyres and rubber",
+        "spec": "Grain size, sieve analysis, fibre and metal content",
+        "shipping": "Units or tonnes, pallet/jumbo packaging preference, product grade and delivery location.",
+        "note": ""
+      },
+      "fa": {
+        "name": "گرانول لاستیک",
+        "group": "لاستیک و کائوچو",
+        "spec": "دانه‌بندی، آزمایش الک، الیاف و فلز",
+        "shipping": "تعداد یا تن، ترجیح بسته‌بندی پالت یا جامبو، رده محصول و محل تحویل.",
+        "note": ""
+      },
+      "ar": {
+        "name": "حبيبات المطاط",
+        "group": "الإطارات والمطاط",
+        "spec": "حجم الحبيبات وتحليل المنخل ونسبة الألياف والمعادن",
+        "shipping": "العدد أو الأطنان وتفضيل تعبئة المنصات أو الجامبو وفئة المنتج ومكان التسليم.",
+        "note": ""
+      }
+    },
+    "key": "Lastik granülü",
+    "image": "/images/b2b/lastik-granulu.webp"
+  },
+  {
+    "slug": "bitum-50-70",
+    "parent": "bitum-asfalt",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Bitüm 50/70",
+        "group": "Bitüm ve Asfalt",
+        "spec": "50/70 · Penetrasyon standardı, yumuşama noktası, ambalaj",
+        "shipping": "Dökme, varil veya jumbo ambalaj tercihi; net tonaj, kalite analizi, varış limanı ve teslim şekli.",
+        "note": "50/70 sınıfı için talep edilen penetrasyon aralığını, uygulanacak standardı ve analiz raporunu siparişten önce teyit edin."
+      },
+      "en": {
+        "name": "Bitumen 50/70",
+        "group": "Bitumen and asphalt",
+        "spec": "50/70 · Penetration standard, softening point, packaging",
+        "shipping": "Bulk, drum or jumbo packaging; net tonnage, quality analysis, destination port and delivery terms.",
+        "note": "For grade 50/70, confirm the required penetration range, applicable standard and analysis report before ordering."
+      },
+      "fa": {
+        "name": "قیر 50/70",
+        "group": "قیر و آسفالت",
+        "spec": "50/70 · استاندارد نفوذ، نقطه نرمی، بسته‌بندی",
+        "shipping": "فله، بشکه یا جامبو؛ تناژ خالص، آزمایش کیفیت، بندر مقصد و شرایط تحویل.",
+        "note": "برای گرید 50/70 محدوده نفوذ، استاندارد مورد نظر و گزارش آنالیز را پیش از سفارش تأیید کنید."
+      },
+      "ar": {
+        "name": "بيتومين 50/70",
+        "group": "البيتومين والأسفلت",
+        "spec": "50/70 · معيار الاختراق ونقطة الليونة والتعبئة",
+        "shipping": "تعبئة سائبة أو براميل أو جامبو؛ الوزن الصافي وتحليل الجودة وميناء الوجهة وشروط التسليم.",
+        "note": "لدرجة 50/70 أكّد نطاق الاختراق والمعيار المطلوب وتقرير التحليل قبل الطلب."
+      }
+    },
+    "key": "Bitüm 50/70",
+    "image": "/images/b2b/bitum-50-70.webp"
+  },
+  {
+    "slug": "bitum-60-70",
+    "parent": "bitum-asfalt",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Bitüm 60/70",
+        "group": "Bitüm ve Asfalt",
+        "spec": "60/70 · Penetrasyon standardı, yumuşama noktası, ambalaj",
+        "shipping": "Dökme, varil veya jumbo ambalaj tercihi; net tonaj, kalite analizi, varış limanı ve teslim şekli.",
+        "note": "60/70 teklifinde penetrasyon sınıfı ile birlikte yumuşama noktası ve taşıma/ambalaj koşullarını karşılaştırın."
+      },
+      "en": {
+        "name": "Bitumen 60/70",
+        "group": "Bitumen and asphalt",
+        "spec": "60/70 · Penetration standard, softening point, packaging",
+        "shipping": "Bulk, drum or jumbo packaging; net tonnage, quality analysis, destination port and delivery terms.",
+        "note": "For 60/70 enquiries, compare the penetration grade, softening point and transport/packaging requirements."
+      },
+      "fa": {
+        "name": "قیر 60/70",
+        "group": "قیر و آسفالت",
+        "spec": "60/70 · استاندارد نفوذ، نقطه نرمی، بسته‌بندی",
+        "shipping": "فله، بشکه یا جامبو؛ تناژ خالص، آزمایش کیفیت، بندر مقصد و شرایط تحویل.",
+        "note": "برای استعلام 60/70 گرید نفوذ، نقطه نرمی و شرایط حمل و بسته‌بندی را مقایسه کنید."
+      },
+      "ar": {
+        "name": "بيتومين 60/70",
+        "group": "البيتومين والأسفلت",
+        "spec": "60/70 · معيار الاختراق ونقطة الليونة والتعبئة",
+        "shipping": "تعبئة سائبة أو براميل أو جامبو؛ الوزن الصافي وتحليل الجودة وميناء الوجهة وشروط التسليم.",
+        "note": "لطلب 60/70 قارن درجة الاختراق ونقطة الليونة وشروط النقل والتعبئة."
+      }
+    },
+    "key": "Bitüm 60/70",
+    "image": "/images/b2b/bitum-60-70.webp"
+  },
+  {
+    "slug": "bitum-70-100",
+    "parent": "bitum-asfalt",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Bitüm 70/100",
+        "group": "Bitüm ve Asfalt",
+        "spec": "70/100 · Penetrasyon standardı, yumuşama noktası, ambalaj",
+        "shipping": "Dökme, varil veya jumbo ambalaj tercihi; net tonaj, kalite analizi, varış limanı ve teslim şekli.",
+        "note": "70/100 talebinde proje şartnamesindeki sınıf ve kalite kriterlerini, net tonajı ve varış noktasını yazılı paylaşın."
+      },
+      "en": {
+        "name": "Bitumen 70/100",
+        "group": "Bitumen and asphalt",
+        "spec": "70/100 · Penetration standard, softening point, packaging",
+        "shipping": "Bulk, drum or jumbo packaging; net tonnage, quality analysis, destination port and delivery terms.",
+        "note": "For 70/100, share the project grade and quality requirements, net tonnage and destination in writing."
+      },
+      "fa": {
+        "name": "قیر 70/100",
+        "group": "قیر و آسفالت",
+        "spec": "70/100 · استاندارد نفوذ، نقطه نرمی، بسته‌بندی",
+        "shipping": "فله، بشکه یا جامبو؛ تناژ خالص، آزمایش کیفیت، بندر مقصد و شرایط تحویل.",
+        "note": "برای 70/100 گرید و معیارهای کیفیت پروژه، تناژ خالص و مقصد را مکتوب اعلام کنید."
+      },
+      "ar": {
+        "name": "بيتومين 70/100",
+        "group": "البيتومين والأسفلت",
+        "spec": "70/100 · معيار الاختراق ونقطة الليونة والتعبئة",
+        "shipping": "تعبئة سائبة أو براميل أو جامبو؛ الوزن الصافي وتحليل الجودة وميناء الوجهة وشروط التسليم.",
+        "note": "لدرجة 70/100 أرسل خطيًا الدرجة ومعايير الجودة المطلوبة والوزن الصافي والوجهة."
+      }
+    },
+    "key": "Bitüm 70/100",
+    "image": "/images/b2b/bitum-70-100.webp"
+  },
+  {
+    "slug": "bitum-80-100",
+    "parent": "bitum-asfalt",
+    "preserve": false,
+    "service": false,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Bitüm 80/100",
+        "group": "Bitüm ve Asfalt",
+        "spec": "80/100 · Penetrasyon standardı, yumuşama noktası, ambalaj",
+        "shipping": "Dökme, varil veya jumbo ambalaj tercihi; net tonaj, kalite analizi, varış limanı ve teslim şekli.",
+        "note": "80/100 sınıfı için standart ve COA ile birlikte seçilen dökme, varil ya da jumbo ambalajın rotaya uygunluğunu teyit edin."
+      },
+      "en": {
+        "name": "Bitumen 80/100",
+        "group": "Bitumen and asphalt",
+        "spec": "80/100 · Penetration standard, softening point, packaging",
+        "shipping": "Bulk, drum or jumbo packaging; net tonnage, quality analysis, destination port and delivery terms.",
+        "note": "For grade 80/100, confirm the standard, COA and suitability of bulk, drum or jumbo packing for the route."
+      },
+      "fa": {
+        "name": "قیر 80/100",
+        "group": "قیر و آسفالت",
+        "spec": "80/100 · استاندارد نفوذ، نقطه نرمی، بسته‌بندی",
+        "shipping": "فله، بشکه یا جامبو؛ تناژ خالص، آزمایش کیفیت، بندر مقصد و شرایط تحویل.",
+        "note": "برای گرید 80/100 استاندارد، COA و مناسب بودن بسته‌بندی فله، بشکه یا جامبو برای مسیر را تأیید کنید."
+      },
+      "ar": {
+        "name": "بيتومين 80/100",
+        "group": "البيتومين والأسفلت",
+        "spec": "80/100 · معيار الاختراق ونقطة الليونة والتعبئة",
+        "shipping": "تعبئة سائبة أو براميل أو جامبو؛ الوزن الصافي وتحليل الجودة وميناء الوجهة وشروط التسليم.",
+        "note": "لدرجة 80/100 أكّد المعيار وشهادة التحليل وملاءمة الشحن السائب أو البراميل أو الجامبو للمسار."
+      }
+    },
+    "key": "Bitüm 80/100",
+    "image": "/images/b2b/bitum-80-100.webp"
+  },
+  {
+    "slug": "yapi-malzemeleri",
+    "parent": "celik-yapi-urunleri",
+    "preserve": false,
+    "service": false,
+    "category_page": true,
+    "locales": {
+      "tr": {
+        "name": "Yapı malzemeleri",
+        "group": "İnşaat Malzemeleri",
+        "spec": "Malzeme sınıfı, ölçü, uygulama alanı",
+        "shipping": "Metraj, proje şartnamesi, ambalaj ve kademeli teslimat takvimi; teslimat noktası.",
+        "note": ""
+      },
+      "en": {
+        "name": "Building materials",
+        "group": "Construction materials",
+        "spec": "Material class, dimensions, application",
+        "shipping": "Quantities, project specifications, packing and phased delivery schedule; delivery point.",
+        "note": ""
+      },
+      "fa": {
+        "name": "مصالح ساختمانی",
+        "group": "مصالح ساختمانی",
+        "spec": "رده مصالح، ابعاد، کاربرد",
+        "shipping": "مقادیر، مشخصات پروژه، بسته‌بندی و برنامه تحویل مرحله‌ای؛ محل تحویل.",
+        "note": ""
+      },
+      "ar": {
+        "name": "مواد البناء",
+        "group": "مواد البناء",
+        "spec": "فئة المواد والأبعاد والاستخدام",
+        "shipping": "الكميات ومواصفات المشروع والتعبئة وجدول التسليم المرحلي ونقطة التسليم.",
+        "note": ""
+      }
+    },
+    "key": "Yapı malzemeleri",
+    "image": "/images/b2b/yapi-malzemeleri.webp"
+  },
+  {
+    "slug": "proje-bazli-insaat-malzemeleri",
+    "parent": "celik-yapi-urunleri",
+    "preserve": false,
+    "service": true,
+    "category_page": false,
+    "locales": {
+      "tr": {
+        "name": "Proje bazlı inşaat malzemeleri",
+        "group": "İnşaat Malzemeleri",
+        "spec": "Proje şartnamesi, metraj, teslim programı",
+        "shipping": "Metraj, proje şartnamesi, ambalaj ve kademeli teslimat takvimi; teslimat noktası.",
+        "note": ""
+      },
+      "en": {
+        "name": "Project construction supplies",
+        "group": "Construction materials",
+        "spec": "Project specifications, quantities, delivery schedule",
+        "shipping": "Quantities, project specifications, packing and phased delivery schedule; delivery point.",
+        "note": ""
+      },
+      "fa": {
+        "name": "مصالح پروژه‌ای",
+        "group": "مصالح ساختمانی",
+        "spec": "مشخصات پروژه، مقادیر، برنامه تحویل",
+        "shipping": "مقادیر، مشخصات پروژه، بسته‌بندی و برنامه تحویل مرحله‌ای؛ محل تحویل.",
+        "note": ""
+      },
+      "ar": {
+        "name": "مواد بناء للمشاريع",
+        "group": "مواد البناء",
+        "spec": "مواصفات المشروع والكميات وجدول التوريد",
+        "shipping": "الكميات ومواصفات المشروع والتعبئة وجدول التسليم المرحلي ونقطة التسليم.",
+        "note": ""
+      }
+    },
+    "key": "Proje bazlı inşaat malzemeleri",
+    "image": ""
+  }
+]

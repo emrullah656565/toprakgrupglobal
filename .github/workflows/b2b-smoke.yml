@@ -16,6 +16,8 @@ jobs:
           python-version: '3.12'
       - name: Validate generated multilingual catalogue
         run: node scripts/build_b2b_locales.cjs --check
+      - run: python scripts/build_product_pages.py --check
+      - run: python scripts/test_seo_package.py
       - run: pip install -r admin/requirements.txt httpx pgserver playwright
       - run: cd admin && python -m unittest -v test_b2b test_portal test_offers test_logistics test_logistics_ops
       - run: cd admin && B2B_TEMP_POSTGRES=1 python -m unittest -v test_portal test_offers test_logistics test_logistics_ops
@@ -35,6 +37,8 @@ jobs:
           B2B_SCREENSHOTS="$RUNNER_TEMP/b2b-screenshots" python scripts/b2b_browser.py
       - name: Four-language corporate responsive layout
         run: B2B_SCREENSHOTS="$RUNNER_TEMP/b2b-screenshots" python scripts/corporate_browser.py
+      - name: Product SEO mobile and desktop layouts
+        run: python scripts/seo_mobile_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

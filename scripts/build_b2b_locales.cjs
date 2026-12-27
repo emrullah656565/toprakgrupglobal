@@ -16,7 +16,10 @@ ar:['كتالوج المنتجات الدولي','كتالوج توريد الص
 };
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const alt=Object.entries(catalogUrls).map(([l,u])=>'<link rel="alternate" hreflang="'+l+'" href="'+u+'">').join('');
-const template=read('b2b.html').replace(/<link rel="alternate" hreflang="[^"]+" href="[^"]+">/g,'').replace(/<meta property="og:locale"[^>]*>/g,'').replace(/<meta name="twitter:[^"]+"[^>]*>/g,'');
+const products=JSON.parse(read('scripts/product-pages.json'));
+const byKey=new Map(products.map(p=>[p.key,p]));
+const detailLabel=['Ürün detayları','Product details','جزئیات محصول','تفاصيل المنتج'];
+const template=read('b2b.html').replace(/<script type="application\/ld\+json" data-seo-catalog>[\s\S]*?<\/script>/g,'').replace(/<a class="catalog-detail"[^>]*>[\s\S]*?<\/a>/g,'').replace(/<link rel="alternate" hreflang="[^"]+" href="[^"]+">/g,'').replace(/<meta property="og:locale"[^>]*>/g,'').replace(/<meta name="twitter:[^"]+"[^>]*>/g,'');
 const removeOld=(s,regex)=>s.replace(regex,'');
 function generate(lang){
  const idx=langs.indexOf(lang),tr=s=>localization.dict.get(s)?.[idx]||s;
@@ -29,6 +32,8 @@ function generate(lang){
     if(row)a=a.replace(/<p>Teklif için belirtin · [^<]+<\/p>/,'<p>'+esc(tr('Teklif için belirtin')+' · '+row[1+idx])+'</p>');
     if(g)a=a.replace(/<p>Paketleme ve teslimat · [^<]+<\/p>/,'<p>'+esc(tr('Paketleme ve teslimat')+' · '+g[1+idx])+'</p>');
     a=a.replace(/<img ([^>]*?)alt="[^"]+"/,(_,attrs)=>'<img '+attrs.replace(/data-product="[^"]+"\s*/,'')+'data-product="'+esc(title)+'" alt="'+esc(tr(title))+'"');
+    const product=byKey.get(title);
+    if(product)a=a.replace('</article>','<a class="catalog-detail" href="'+(lang==='tr'?'/':'/'+lang+'/')+product.slug+'.html">'+detailLabel[idx]+'</a></article>');
     return a;
  });
  html=html.replace(/<small class="index-products">([^<]+)<\/small>/g,(_,s)=>'<small class="index-products">'+s.split(' · ').map(x=>esc(tr(x))).join(' · ')+'</small>');
@@ -42,6 +47,8 @@ function generate(lang){
  html=html.replace(/href="(?:\/b2b\.html)?\?category=/g,'href="'+localePath(lang)+'?category=');
  html=html.replace(/<option value="(tr|en|fa|ar)"(?: selected)?>/g,(_,l)=>'<option value="'+l+'"'+(l===lang?' selected':'')+'>');
  html=html.replace(/placeholder="GPPS, çelik, muz…"/,'placeholder="'+esc(['GPPS, çelik, muz…','GPPS, steel, bananas…','GPPS، فولاد، موز…','GPPS، فولاذ، موز…'][idx])+'"');
+ const list={'@context':'https://schema.org','@type':'ItemList','name':title,'url':catalogUrls[lang],'numberOfItems':products.length,'itemListElement':products.map((p,i)=>({'@type':'ListItem','position':i+1,'name':p.locales[lang].name,'url':base+(lang==='tr'?'/':'/'+lang+'/')+p.slug+'.html'}))};
+ html=html.replace('</head>','<script type="application/ld+json" data-seo-catalog>'+JSON.stringify(list).replace(/</g,'\\u003c')+'</script></head>');
  return html;
 }
 const generated=Object.fromEntries(langs.map(l=>[localePath(l).slice(1),generate(l)]));

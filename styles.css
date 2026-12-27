@@ -77,3 +77,19 @@ body{font-size:16px;line-height:1.65}h1,h2,.serif{line-height:1.14;letter-spacin
 
 /* Compact short brand and verified footer contact channels */
 .nav .legal-brand b{font-size:clamp(.92rem,1.15vw,1.25rem);letter-spacing:.055em;line-height:1.2}.footer-contact{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:7px 16px;text-align:end;max-width:100%;overflow-wrap:anywhere}.footer-contact a{color:inherit;text-underline-offset:3px}.footer-contact a:hover{text-decoration:underline}.footer .copy{gap:16px;align-items:flex-start;flex-wrap:wrap} .trade-spec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:24px 0}.trade-spec>div{border:1px solid #dce3ea;background:#fff;border-radius:8px;padding:16px;min-width:0}.trade-spec dt{font-weight:750;margin-bottom:5px;color:#10243b}.trade-spec dd{margin:0;color:#36485b;overflow-wrap:anywhere}.trade-detail{max-width:100%;overflow-wrap:anywhere}@media(max-width:650px){.nav .legal-brand b{font-size:.67rem!important;line-height:1.15;letter-spacing:.035em!important}.nav .legal-brand{max-width:145px}.footer-contact{justify-content:flex-start;text-align:start}.trade-spec{grid-template-columns:1fr}}
+
+/* Mobile image delivery and product detail navigation. */
+@media(max-width:650px){
+  .hero{background-image:linear-gradient(90deg,#040c18fa,#040c18dc 45%,#040c184c),url('https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=900&q=76')}
+  .page-hero{background-image:linear-gradient(90deg,#040c18f5,#040c18aa),var(--hero-mobile,var(--hero))}
+}
+.seo-product-photo{width:100%;height:auto;min-height:0;aspect-ratio:16/9;object-fit:cover;border-radius:10px}
+.seo-related{margin-top:32px;min-width:0}
+.seo-related h2,.seo-product-index h2{margin-bottom:18px}
+.seo-related ul,.seo-index-grid ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.seo-related ul{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.seo-related a,.seo-index-grid a{display:flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid #cbd5df;border-radius:6px;background:#fff;color:#142b3e;text-underline-offset:3px;overflow-wrap:anywhere}
+.seo-related a:hover,.seo-index-grid a:hover{border-color:#b19863;text-decoration:underline}
+.seo-index-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:20px}
+.seo-index-grid>div{min-width:0}
+.seo-index-grid h3{margin:0 0 10px;color:#142b3e;font:700 1rem/1.4 Arial,sans-serif}
