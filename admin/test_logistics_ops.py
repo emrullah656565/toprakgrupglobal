@@ -1,6 +1,7 @@
 import os
 import re
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 from fastapi.testclient import TestClient
@@ -22,6 +23,28 @@ class OperationsTest(unittest.TestCase):
                     return admin.post(path,data={"csrf_token":token(admin,ROOT),**data},follow_redirects=False)
                 self.assertEqual(admin.post("/admin/login",data={"csrf_token":token(admin,"/admin/login"),"username":"ops-admin","password":"operations-test-pass"},follow_redirects=False).status_code,303)
                 self.assertEqual(buyer.get(ROOT,follow_redirects=False).status_code,303)
+                # Aggregate mail diagnostics must not expose addresses or action tokens.
+                with app.db() as c:
+                    now=int(time.time())
+                    for mid,kind,due,attempts in (
+                            ("private-queued","staff_received",now,0),
+                            ("private-retry","staff_received",now+30,2),
+                            ("private-failed","staff_received",now+30,6),
+                            ("private-sent","verify",now+600,6),
+                            ("private-expired","reset",now-1,1)):
+                        expires=now-1 if mid=="private-expired" else now+600
+                        c.execute("INSERT INTO b2b_mail(mid,email,kind,detail,lang,expires,due,attempts) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+                                  (mid,"private@example.invalid",kind,"","tr",expires,due,attempts))
+                with patch.object(delivery,"brevo_configured",return_value=True):
+                    mail_page=admin.get("/admin/logistics/mail").text
+                self.assertIn("Sağlayıcı: Brevo",mail_page)
+                self.assertIn("tekrar denenecek: <strong>2</strong>",mail_page)
+                self.assertIn("Yeniden denenmeyecek: <strong>1</strong>",mail_page)
+                self.assertIn("hesap bağlantıları: <strong>1</strong>",mail_page)
+                self.assertNotIn("private@example.invalid",mail_page)
+                self.assertNotIn("private-sent",mail_page)
+                self.assertEqual(buyer.get("/admin/logistics/mail",follow_redirects=False).status_code,303)
+
                 self.assertEqual(buyer.post(ROOT+"/registry",data={"csrf_token":"bad","view":"carriers","name":"fake"}).status_code,401)
                 self.assertEqual(admin.post(ROOT+"/registry",data={"csrf_token":"bad","view":"carriers","name":"fake"}).status_code,403)
                 self.assertEqual(post(ROOT+"/registry",view="carriers",name="TEST carrier A",phone="555100",contact="Dispatcher").status_code,303)

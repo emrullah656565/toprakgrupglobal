@@ -22,6 +22,10 @@ track|Teklif takibi|Track a quote|پیگیری درخواست|متابعة عر�
 code|Takip kodu|Tracking code|کد پیگیری|رمز التتبع
 save|Özel takip kodunuzu saklayın.|Keep your tracking code private.|کد پیگیری را محرمانه نگه دارید.|احتفظ برمز التتبع بسرية.
 received|Talep alındı|Request received|درخواست دریافت شد|تم استلام الطلب
+rfq_review|Ürün listenizi ve firma bilgilerinizi kontrol edin. Talebiniz ancak formu gönderdiğinizde kaydedilir. Ardından takip kodu görüntülenir.|Review your product list and company information. Your request is recorded only when you submit the form. A tracking code will then be displayed.|فهرست کالاها و اطلاعات شرکت را بررسی کنید. درخواست شما فقط پس از ارسال فرم ثبت می‌شود و سپس کد پیگیری نمایش داده خواهد شد.|راجع قائمة المنتجات وبيانات الشركة. لا يُسجّل طلبك إلا بعد إرسال النموذج، ثم يظهر رمز التتبع.
+rfq_example|Ürün adı veya modeli ile miktarı birlikte yazın (ör. Çelik köşebent — 24 ton). Yalnızca miktar yeterli değildir.|Enter the product name or model and quantity together (e.g. steel angle — 24 tons). Quantity alone is not sufficient.|نام یا مدل محصول و مقدار را با هم وارد کنید (مانند نبشی فولادی — ۲۴ تن). ذکر مقدار به‌تنهایی کافی نیست.|أدخل اسم المنتج أو طرازه والكمية معًا (مثل زاوية فولاذية — 24 طنًا). لا تكفي الكمية وحدها.
+rfq_saved|Teklif talebiniz sisteme kaydedildi.|Your quote request has been recorded.|درخواست قیمت شما ثبت شد.|تم تسجيل طلب عرض السعر الخاص بك.
+rfq_next|Aşağıdaki takip kodunu saklayın. Ticari fiyat teklifiniz firma tarafından incelendikten sonra hazırlanır; bu sayfa otomatik fiyat üretmez.|Keep the tracking code below. We will prepare your commercial quote after reviewing your request; this page does not generate an automatic price.|کد پیگیری زیر را نگه دارید. پیشنهاد تجاری پس از بررسی درخواست شما تهیه می‌شود؛ این صفحه قیمت خودکار تولید نمی‌کند.|احتفظ برمز التتبع أدناه. سيتم إعداد عرض السعر التجاري بعد مراجعة طلبك؛ لا تنشئ هذه الصفحة سعرًا تلقائيًا.
 reviewing|İnceleniyor|Under review|در حال بررسی|قيد المراجعة
 quoted|Teklif hazır|Quote ready|پیشنهاد آماده است|عرض السعر جاهز
 closed|Kapandı|Closed|بسته شد|مغلق
