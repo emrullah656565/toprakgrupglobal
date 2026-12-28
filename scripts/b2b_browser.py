@@ -14,7 +14,7 @@ def route(r):
     url = r.request.url
     if url.startswith(site + "/") and urlsplit(url).path in ("/b2b.html","/en/b2b.html","/fa/b2b.html","/ar/b2b.html","/b2b-catalog.js"):
         path=urlsplit(url).path.lstrip("/")
-        r.fulfill(content_type="application/javascript" if path.endswith(".js") else "text/html; charset=utf-8", body=(repo_root/path).read_text().replace("https://toprak-grup-admin.onrender.com", api))
+        r.fulfill(content_type="application/javascript" if path.endswith(".js") else "text/html; charset=utf-8", body=(repo_root/path).read_text().replace("https://portal.toprakgrupglobal.com.tr", api))
     elif url.startswith(site + "/"):
         path = urlsplit(url).path.lstrip("/")
         allowed = {"index.html","site.js","styles.css","lojistik-depolama.html","logistics.css","logistics.js"} | {f"{l}/{name}" for l in ("en","fa","ar") for name in ("index.html","site.js","styles.css","lojistik-depolama.html")}
@@ -23,7 +23,7 @@ def route(r):
             r.fulfill(content_type="image/webp", body=local.read_bytes())
         elif path in allowed and local.is_file():
             mime = "application/javascript" if path.endswith(".js") else "text/css" if path.endswith(".css") else "text/html"
-            r.fulfill(content_type=mime + "; charset=utf-8", body=local.read_text().replace("https://toprak-grup-admin.onrender.com", api) if path == "logistics.js" or path.endswith("lojistik-depolama.html") else local.read_text())
+            r.fulfill(content_type=mime + "; charset=utf-8", body=local.read_text().replace("https://portal.toprakgrupglobal.com.tr", api) if path == "logistics.js" or path.endswith("lojistik-depolama.html") else local.read_text())
         else:
             r.abort()
     elif url.startswith(api + "/"):

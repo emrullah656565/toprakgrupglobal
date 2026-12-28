@@ -220,7 +220,7 @@ def drain(db, secret):
                 (now + 30 * 2**attempt, mid, now),
             ).fetchone():
                 continue
-        base = "https://toprak-grup-admin.onrender.com/b2b/"
+        base = "https://portal.toprakgrupglobal.com.tr/b2b/"
         staff = kind.startswith("staff_")
         title = (LOGISTICS_TITLES[kind][lang] if kind in LOGISTICS_TITLES else GUEST_ACK[lang][0] if kind == "guest_received" else TEXT[kind.removeprefix("staff_")][lang])
         if staff:
