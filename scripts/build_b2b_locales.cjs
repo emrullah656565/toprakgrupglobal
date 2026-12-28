@@ -43,7 +43,7 @@ function generate(lang){
  });
  html=html.replace(/>33 ürün gösteriliyor</,'>'+['33 ürün gösteriliyor','33 products','۳۳ محصول','33 منتجًا'][idx]+'<');
  html=html.replace(/id="homeLink" href="[^"]+"/,'id="homeLink" href="'+(lang==='tr'?'/index.html':'/'+lang+'/index.html')+'"');
- html=html.replace(/(https:\/\/toprak-grup-admin\.onrender\.com\/b2b\/(?:rfq|login|track))(?:\?lang=tr)?(?=[#"])/g,'$1?lang='+lang);
+ html=html.replace(/(https:\/\/portal\.toprakgrupglobal\.com\.tr\/b2b\/(?:rfq|login|track))(?:\?lang=tr)?(?=[#"])/g,'$1?lang='+lang);
  html=html.replace(/href="(?:\/b2b\.html)?\?category=/g,'href="'+localePath(lang)+'?category=');
  html=html.replace(/<option value="(tr|en|fa|ar)"(?: selected)?>/g,(_,l)=>'<option value="'+l+'"'+(l===lang?' selected':'')+'>');
  html=html.replace(/placeholder="GPPS, çelik, muz…"/,'placeholder="'+esc(['GPPS, çelik, muz…','GPPS, steel, bananas…','GPPS، فولاد، موز…','GPPS، فولاذ، موز…'][idx])+'"');
