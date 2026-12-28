@@ -132,6 +132,9 @@ class Portal(unittest.TestCase):
                 def action():
                     return sent().split("#token=")[1].split()[0]
 
+                from portal_i18n import TEXT
+                from jinja2 import Environment, FileSystemLoader
+                template = Environment(loader=FileSystemLoader("templates"), autoescape=True).get_template("portal.html")
                 for lang in ("tr", "en", "fa", "ar"):
                     for path in (
                         "register",
@@ -145,6 +148,15 @@ class Portal(unittest.TestCase):
                         html = c.get("/b2b/" + path + "?lang=" + lang).text
                         direction = "rtl" if lang in ("fa", "ar") else "ltr"
                         self.assertIn(f'lang="{lang}" dir="{direction}"', html)
+                        if path == "rfq":
+                            self.assertIn(TEXT["rfq_review"][lang], html)
+                            self.assertIn(TEXT["rfq_example"][lang], html)
+                    receipt = template.render(title="received", lang=lang, customer=None,
+                        t={key: value[lang] for key, value in TEXT.items()}, token="TEST-tracking-code")
+                    self.assertIn(TEXT["rfq_saved"][lang], receipt)
+                    self.assertIn(TEXT["rfq_next"][lang], receipt)
+                    self.assertIn(TEXT["code"][lang], receipt)
+                    self.assertIn("TEST-tracking-code", receipt)
                 data = dict(email="portal@example.com", password="portal-tests-123")
                 self.assertEqual(
                     post("register", company="Portal", **data).status_code, 200

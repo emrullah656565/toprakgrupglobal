@@ -7,6 +7,7 @@ import io
 import json
 import re
 import secrets
+import time
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
@@ -257,8 +258,17 @@ def install(app,db,csrf,verify_csrf,require_user,templates):
         if not auth(request): return RedirectResponse("/admin/login",303)
         with db() as conn:
             tests=conn.execute("SELECT id,result,created_at FROM logistics_mail_tests ORDER BY created_at DESC,id DESC LIMIT 20").fetchall()
-            queue=conn.execute("SELECT COUNT(*) FROM b2b_mail").fetchone()[0]
-        return render(request,"logistics_mail.html","logistics_mail",tests=tests,queue=queue,configured=delivery.configured(),mailbox=delivery.MAILBOX)
+            # Sent action links remain in the outbox until use/expiry; they are not pending mail.
+            now=int(time.time())
+            queue=conn.execute("""SELECT
+                COALESCE(SUM(CASE WHEN NOT (kind IN ('verify','reset') AND due=expires)
+                    AND attempts<6 AND due<expires THEN 1 ELSE 0 END),0),
+                COALESCE(SUM(CASE WHEN NOT (kind IN ('verify','reset') AND due=expires)
+                    AND (attempts>=6 OR due>=expires) THEN 1 ELSE 0 END),0),
+                COALESCE(SUM(CASE WHEN kind IN ('verify','reset') AND due=expires THEN 1 ELSE 0 END),0)
+                FROM b2b_mail WHERE expires>%s""",(now,)).fetchone()
+        provider="Brevo" if delivery.brevo_configured() else "Gmail" if delivery.configured() else "Yapılandırılmamış"
+        return render(request,"logistics_mail.html","logistics_mail",tests=tests,queue=queue,provider=provider,configured=delivery.configured(),mailbox=delivery.MAILBOX)
 
     @app.post(MAIL)
     def test_mail(request:Request,csrf_token:str=Form(...)):
