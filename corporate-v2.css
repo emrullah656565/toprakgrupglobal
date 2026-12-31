@@ -23,3 +23,8 @@
 @media(min-width:1051px) and (max-width:1200px){.nav-shell .nav{grid-template-columns:minmax(0,1fr) auto auto;min-height:80px;padding:8px 0;gap:8px}.nav .header-cta{display:none}.nav .menu{display:block;grid-column:3;grid-row:1}.nav .navlinks{display:none;position:absolute;top:100%;left:0;right:0;width:100%;max-height:70vh;overflow:auto;flex-direction:column;align-items:stretch;background:#071522;padding:12px 0;margin:0;border:1px solid #ffffff20}.nav .navlinks.open{display:flex}.nav .navlinks>a{padding:12px 20px;font-size:.95rem}}
 @media(max-width:650px){.press-grid,.documents-row{grid-template-columns:1fr}.press-copy{padding:20px}.hero .home-hero-actions{gap:10px}.hero .home-cta-row{width:100%}.hero .home-cta-row .btn{width:100%;text-align:center;justify-content:center;min-height:48px}.home-portal{gap:4px 18px}.home-portal a{font-size:.91rem}.home-trade-map figcaption{font-size:.75rem}.hero .hero-inner{padding-bottom:96px}.trust-grid{gap:0}.trust-item strong{overflow-wrap:anywhere}.founder-thumbs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){.home-portal{gap:4px 12px}.hero h1{overflow-wrap:anywhere}}
+
+/* Local responsive homepage photos. Fix intrinsic space before lazy images load. */
+body[data-page="home"] .hero{background-image:linear-gradient(90deg,#040c18fa,#040c18dc 45%,#040c184c),url('/assets/home-optimized-20261231/hero-1600.webp')}
+body[data-page="home"] .press-card figure img{width:100%;height:auto;aspect-ratio:2/1;object-fit:cover}
+@media(max-width:650px){body[data-page="home"] .hero{background-image:linear-gradient(90deg,#040c18fa,#040c18dc 45%,#040c184c),url('/assets/home-optimized-20261231/hero-900.webp')}}
