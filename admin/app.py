@@ -280,7 +280,7 @@ def admin(request: Request):
 
 @app.get("/admin/login", response_class=HTMLResponse)
 def login_page(request: Request):
-    return templates.TemplateResponse(request, "login.html", {"error": None, "csrf": csrf(request)})
+    return templates.TemplateResponse(request, "login.html", {"error": None, "csrf": csrf(request), "recovered":request.query_params.get("recovered")=="1"})
 
 
 @app.post("/admin/login", response_class=HTMLResponse)
@@ -436,3 +436,6 @@ install_b2b(app, db, csrf, verify_csrf, require_user, password_hash, password_ok
 
 from catalog_prices import install as install_catalog_prices
 install_catalog_prices(app, db, csrf, verify_csrf, require_user, templates)
+
+from admin_recovery import install as install_admin_recovery
+install_admin_recovery(app, db, csrf, verify_csrf, password_hash, templates, delivery, INITIAL_USER)
