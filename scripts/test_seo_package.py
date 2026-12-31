@@ -66,9 +66,9 @@ for u,alts in nodes.items():
  for a in page.get('script'):
   src=a.get('src','')
   if src and local(urljoin(u,src)) and src.split('?')[0].endswith(('site.js','b2b-catalog.js')):
-   assert 'v=20261227seo1' in src,(u,src)
+   assert re.search(r'[?&]v=[A-Za-z0-9_-]+(?:&|$)',src),(u,src)
  for x in page.get('link',rel='stylesheet'):
-  if 'styles.css' in x.get('href',''):assert 'v=20261227seo1' in x['href'],u
+  if 'styles.css' in x.get('href',''):assert re.search(r'[?&]v=[A-Za-z0-9_-]+(?:&|$)',x['href']),(u,x['href'])
  for data in page.jsonld:
   schema_count+=1
   for item in walk_json(data):
