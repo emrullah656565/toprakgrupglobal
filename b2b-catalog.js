@@ -298,3 +298,5 @@ const selectedQuery=new URLSearchParams(location.search).get('q');if(selectedQue
 draw();products=mergeProducts([]);render();
 const catalogController=new AbortController();const catalogTimeout=setTimeout(()=>catalogController.abort(),70000);
 fetch(api+'/api/public/content?kind=product',{signal:catalogController.signal,credentials:'omit'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{if(!Array.isArray(d.content))throw Error('Invalid catalogue');serverReady=true;products=mergeProducts(d.content.filter(p=>p&&typeof p.title==='string'&&p.id!=null));const active=document.activeElement;/* Do not replace controls while a customer is using a product card. Updated data is rendered on the next deliberate search or category change. */if(!catalog.contains(active))render()}).catch(()=>{status.textContent=tr('Güncel stok ve fiyat bilgileri teklif sırasında doğrulanır.')}).finally(()=>clearTimeout(catalogTimeout));
+
+;(()=>{if(!document.querySelector("#catalog"))return;const s=document.createElement("script");s.src="/b2b-pricing.js?v=20261231";s.async=true;document.head.append(s)})();
