@@ -1,7 +1,7 @@
 name: B2B smoke and integration tests
 on:
   push:
-    branches: [b2b-platform]
+    branches: [main, b2b-platform]
   pull_request:
     branches: [main]
 permissions:
