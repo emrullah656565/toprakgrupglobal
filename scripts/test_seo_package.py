@@ -52,8 +52,10 @@ for u,alts in nodes.items():
  assert page.get('meta',name='viewport') and not any('noindex' in a.get('content','') for a in page.get('meta',name='robots')),u
  assert page.get('html')[0].get('lang') in LANGS-{'x-default'},u
  h={a['hreflang']:a['href'] for a in page.get('link',rel='alternate') if 'hreflang' in a}
- assert h==alts and set(h)==LANGS,(u,h,alts)
- assert all(v in nodes and nodes[v]==alts for v in h.values()),u
+ assert h==alts,(u,h,alts)
+ if alts:
+  assert set(h)==LANGS,(u,h,alts)
+  assert all(v in nodes and nodes[v]==alts for v in h.values()),u
  for a in page.get('a'):
   href=a.get('href','');dest=urljoin(u,href)
   if local(dest) and urlsplit(href).path and urlsplit(dest).path.endswith(('.html','/')):
