@@ -17,7 +17,7 @@ class DispatchDocumentTests(unittest.TestCase):
         data = pdf_document(self.row)
         self.assertTrue(data.startswith(b"%PDF-"))
         self.assertGreater(len(data), 3000)
-        self.assertEqual(len(re.findall(rb"/Type\\s*/Page\\b",data)),1)
+        self.assertEqual(len(re.findall(rb"/Type\s*/Page\b",data)),1)
 
     def test_pdf_with_tax_dispatch_and_invoice_details(self):
         fields = {"sender_vkn":"1234567890","sender_tax_office":"Erciş",
