@@ -28,3 +28,12 @@
 @media print{.cmr-box{min-height:40px;padding:3px}.cmr-sign-row .cmr-box{min-height:107px}.cmr-sender-images .cmr-mark-preview{height:15mm}.cmr-sign-row .cmr-mark-preview{height:23mm}}
 
 .cmr-brand-mark{float:left;width:54px;height:54px;object-fit:contain;margin:0 12px 6px 0}
+
+/* Unified Toprak navy-and-gold print identity */
+.cmr-sheet{box-shadow:0 12px 34px #102d4915;border-radius:3px;border-color:#d5dfe6;color:#17344c}
+.cmr-sheet-head{border-bottom:3px solid #c6a15a;padding-bottom:11px}
+.cmr-sheet-head strong{color:#102b45}.cmr-sheet-head h1{color:#102b45;font-weight:750;letter-spacing:.015em}
+.cmr-reference{background:#f1f5f8;border-radius:5px;padding:9px 12px;max-width:46%}
+.cmr-box{background:white}.cmr-box-label{font-weight:650;color:#213f5a}.cmr-sign-row .cmr-box{background:#f6f8fa}
+.cmr-notices{color:#516578}
+@media print{.cmr-sheet{box-shadow:none;border-radius:0}.cmr-reference{background:#f1f5f8!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.cmr-sign-row .cmr-box{background:#f6f8fa!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
