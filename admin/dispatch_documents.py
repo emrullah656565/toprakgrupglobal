@@ -66,8 +66,7 @@ def pdf_document(row, extra=None):
     story.extend([table,Spacer(1,10),
       p("Gönderici imzası ve kaşesi / Sender signature and stamp: ____________________"),Spacer(1,7),
       p("Teslim alan imzası / Consignee signature: ____________________")])
-    # Repeat the mandatory draft notice in a reserved footer on every sheet.
-    # Keeping it out of the Platypus story prevents an orphaned second page.
+    # Keep compact page numbering outside the document flow.
     def draft_footer(canvas, document):
         canvas.saveState()
         canvas.setStrokeColor(colors.HexColor("#B9C5D0"))
@@ -75,7 +74,6 @@ def pdf_document(row, extra=None):
         canvas.line(34, 31, A4[0]-34, 31)
         canvas.setFont(FONT, 6.7)
         canvas.setFillColor(colors.HexColor("#555555"))
-        canvas.drawString(34, 19, "Bilgi: GİB e-İrsaliye, e-CMR veya imzalı taşıma belgesi değildir.")
         canvas.drawRightString(A4[0]-34, 19, str(document.page))
         canvas.restoreState()
     doc.build(story,onFirstPage=draft_footer,onLaterPages=draft_footer)
