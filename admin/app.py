@@ -439,3 +439,7 @@ install_catalog_prices(app, db, csrf, verify_csrf, require_user, templates)
 
 from admin_recovery import install as install_admin_recovery
 install_admin_recovery(app, db, csrf, verify_csrf, password_hash, templates, delivery, INITIAL_USER)
+
+
+from dispatch_documents import install as install_dispatch_documents
+install_dispatch_documents(app, db, csrf, verify_csrf, require_user, templates)

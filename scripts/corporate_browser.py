@@ -30,10 +30,10 @@ with sync_playwright() as p:
     if width_info['document']>width_info['viewport']+2:fail.append((width,lang,path,width_info))
     if path=='index.html':
      assert page.locator('.product-grid .product-card').count()==6
-     assert page.locator('.press-card').count()==2
+     assert page.locator('.press-card').count()==(3 if not lang else 2)
      assert page.locator('.home-portal a').count()==2
      assert page.locator('.home-trade-map img').count()==1
-     assert page.locator('.press-meta time').count()==2
+     assert page.locator('.press-meta time').count()==(3 if not lang else 2)
      assert page.locator('.home-portal a').first.is_visible()
      if width<=1100:
       menu=page.locator('#menu')
