@@ -35,7 +35,7 @@ def pdf_document(row, extra=None):
     (doc_id,kind,created,recipient,recipient_address,origin,destination,product,
      quantity,unit,weight,packages,vehicle,trailer,driver,carrier,notes,order_id) = row
     buf=BytesIO()
-    doc=SimpleDocTemplate(buf,pagesize=A4,leftMargin=34,rightMargin=34,topMargin=32,bottomMargin=36)
+    doc=SimpleDocTemplate(buf,pagesize=A4,leftMargin=34,rightMargin=34,topMargin=32,bottomMargin=46)
     dark=colors.HexColor("#17304A")
     styles={
         "title":ParagraphStyle("dtitle",fontName=FONT,fontSize=14,leading=19,textColor=dark),
@@ -63,11 +63,22 @@ def pdf_document(row, extra=None):
     table.setStyle(TableStyle([("GRID",(0,0),(-1,-1),0.45,colors.HexColor("#B9C5D0")),
         ("VALIGN",(0,0),(-1,-1),"TOP"),("BACKGROUND",(0,0),(0,-1),colors.HexColor("#EDF2F6")),
         ("TOPPADDING",(0,0),(-1,-1),7),("BOTTOMPADDING",(0,0),(-1,-1),7)]))
-    story.extend([table,Spacer(1,15),
-      p("Gönderici imzası ve kaşesi / Sender signature and stamp: ____________________"),Spacer(1,10),
-      p("Teslim alan imzası / Consignee signature: ____________________"),Spacer(1,12),
-      p("TASLAKTIR. Bu PDF GİB e-İrsaliye, e-CMR veya imzalı taşıma belgesi değildir.","small")])
-    doc.build(story)
+    story.extend([table,Spacer(1,10),
+      p("Gönderici imzası ve kaşesi / Sender signature and stamp: ____________________"),Spacer(1,7),
+      p("Teslim alan imzası / Consignee signature: ____________________")])
+    # Repeat the mandatory draft notice in a reserved footer on every sheet.
+    # Keeping it out of the Platypus story prevents an orphaned second page.
+    def draft_footer(canvas, document):
+        canvas.saveState()
+        canvas.setStrokeColor(colors.HexColor("#B9C5D0"))
+        canvas.setLineWidth(.45)
+        canvas.line(34, 31, A4[0]-34, 31)
+        canvas.setFont(FONT, 6.7)
+        canvas.setFillColor(colors.HexColor("#555555"))
+        canvas.drawString(34, 19, "TASLAKTIR. GİB e-İrsaliye, e-CMR veya imzalı taşıma belgesi değildir.")
+        canvas.drawRightString(A4[0]-34, 19, str(document.page))
+        canvas.restoreState()
+    doc.build(story,onFirstPage=draft_footer,onLaterPages=draft_footer)
     return buf.getvalue()
 
 def install(app, db, csrf, verify_csrf, require_user, templates):
