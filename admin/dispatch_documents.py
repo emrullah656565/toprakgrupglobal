@@ -106,7 +106,7 @@ def pdf_document(row, extra=None):
     parties.setStyle(TableStyle([
         ("VALIGN",(0,0),(-1,-1),"TOP"),
         ("LEFTPADDING",(0,0),(-1,-1),0),
-        ("RIGHTPADDING",(0,0),(0,0),10),
+        ("RIGHTPADDING",(0,0),(0,0),5),
         ("RIGHTPADDING",(1,0),(1,0),0),
         ("TOPPADDING",(0,0),(-1,-1),0),
         ("BOTTOMPADDING",(0,0),(-1,-1),0),
