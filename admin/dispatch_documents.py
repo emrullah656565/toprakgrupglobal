@@ -30,53 +30,165 @@ def check_text(value, limit=300):
     return value
 
 def pdf_document(row, extra=None):
+    """Professional A4 cargo document with party cards, goods table and signature boxes."""
     extra=extra or {}
-    def v(key): return extra.get(key, '')
+    def v(key):
+        return str(extra.get(key) or "")
     (doc_id,kind,created,recipient,recipient_address,origin,destination,product,
      quantity,unit,weight,packages,vehicle,trailer,driver,carrier,notes,order_id) = row
+    if kind not in KINDS:
+        raise ValueError("Unknown document kind")
     buf=BytesIO()
-    doc=SimpleDocTemplate(buf,pagesize=A4,leftMargin=34,rightMargin=34,topMargin=32,bottomMargin=46)
-    dark=colors.HexColor("#17304A")
+    navy=colors.HexColor("#102B45")
+    ink=colors.HexColor("#172B3D")
+    muted=colors.HexColor("#587087")
+    gold=colors.HexColor("#C6A15A")
+    line=colors.HexColor("#C9D4DD")
+    pale=colors.HexColor("#F1F5F8")
+    W=A4[0]-68
+    doc=SimpleDocTemplate(buf,pagesize=A4,leftMargin=34,rightMargin=34,
+                          topMargin=28,bottomMargin=39,
+                          title=KINDS[kind]+" - "+doc_id,author="Toprak Grup Global")
     styles={
-        "title":ParagraphStyle("dtitle",fontName=FONT,fontSize=14,leading=19,textColor=dark),
-        "body":ParagraphStyle("dbody",fontName=FONT,fontSize=9,leading=15),
-        "small":ParagraphStyle("dsmall",fontName=FONT,fontSize=8,leading=12,textColor=colors.HexColor("#555555")),
+        "brand":ParagraphStyle("brand",fontName=FONT,fontSize=14.5,leading=19,textColor=navy),
+        "sub":ParagraphStyle("sub",fontName=FONT,fontSize=6.8,leading=10,textColor=muted),
+        "label":ParagraphStyle("label",fontName=FONT,fontSize=7.0,leading=10,textColor=muted),
+        "body":ParagraphStyle("body",fontName=FONT,fontSize=8,leading=11.3,textColor=ink,splitLongWords=True),
+        "strong":ParagraphStyle("strong",fontName=FONT,fontSize=8.5,leading=12,textColor=navy,splitLongWords=True),
+        "section":ParagraphStyle("section",fontName=FONT,fontSize=8,leading=11,textColor=navy),
+        "headline":ParagraphStyle("headline",fontName=FONT,fontSize=12,leading=17,textColor=navy),
     }
-    def p(value,sty="body"):
-        return Paragraph(xml_escape(str(value or "—")).replace("\n","<br/>"),styles[sty])
-    story=[Table([[BrandMark(52),[p("TOPRAK GRUP GLOBAL","title"),p(COMPANY,"small"),p(ADDRESS,"small"),p("Gönderici VKN / Tax ID: "+(v("sender_vkn") or "—")+" · Vergi dairesi: "+(v("sender_tax_office") or "—"),"small")]]],colWidths=[66,459]),Spacer(1,16),
-           p(KINDS[kind],"title"),p("Belge referansı: "+doc_id+" | Oluşturulma: "+str(created)[:19]),Spacer(1,10)]
-    fields=[("Gönderici / Sender",COMPANY),("Alıcı / Consignee",recipient),
-            ("Alıcı adresi / Address",recipient_address),
-            ("Alıcı VKN / Tax ID",v("recipient_vkn")),
-            ("Alıcı vergi dairesi / Tax office",v("recipient_tax_office")),
-            ("Fiilî sevk tarihi ve saati / Dispatch time",(v("dispatch_date")+" "+v("dispatch_time")).strip()),("Yükleme yeri / Place of loading",origin),
-            ("Teslim yeri / Place of delivery",destination),("Ürün / Goods",product),
-            ("Miktar / Quantity",quantity+" "+unit),("Brüt ağırlık (kg) / Gross weight",weight),
-            ("Ambalaj / Packages",packages),("Çekici plakası / Vehicle",vehicle),
-            ("Dorse plakası / Trailer",trailer),("Sürücü / Driver",driver),
-            ("Taşıyıcı / Carrier",carrier),("İlgili sipariş / Order",order_id),
-            ("Fatura referansı / Invoice reference",v("invoice_ref")),
-            ("Notlar / Remarks",notes)]
-    rows=[[p(a),p(b)] for a,b in fields]
-    table=Table(rows,colWidths=[175,350],hAlign="LEFT")
-    table.setStyle(TableStyle([("GRID",(0,0),(-1,-1),0.45,colors.HexColor("#B9C5D0")),
-        ("VALIGN",(0,0),(-1,-1),"TOP"),("BACKGROUND",(0,0),(0,-1),colors.HexColor("#EDF2F6")),
-        ("TOPPADDING",(0,0),(-1,-1),7),("BOTTOMPADDING",(0,0),(-1,-1),7)]))
-    story.extend([table,Spacer(1,10),
-      p("Gönderici imzası ve kaşesi / Sender signature and stamp: ____________________"),Spacer(1,7),
-      p("Teslim alan imzası / Consignee signature: ____________________")])
-    # Keep compact page numbering outside the document flow.
-    def draft_footer(canvas, document):
+    def p(value,style="body"):
+        return Paragraph(xml_escape(str(value if value not in (None,"") else "—")).replace("\n","<br/>"),styles[style])
+    def box(title,entries,width):
+        content=[p(title,"section"),Spacer(1,6)]
+        for name,value in entries:
+            content.append(p(name,"label"))
+            content.append(p(value))
+            content.append(Spacer(1,3))
+        t=Table([[content]],colWidths=[width],hAlign="LEFT")
+        t.setStyle(TableStyle([
+            ("BOX",(0,0),(-1,-1),.65,line),("BACKGROUND",(0,0),(-1,-1),colors.white),
+            ("LEFTPADDING",(0,0),(-1,-1),10),("RIGHTPADDING",(0,0),(-1,-1),10),
+            ("TOPPADDING",(0,0),(-1,-1),9),("BOTTOMPADDING",(0,0),(-1,-1),7)
+        ]))
+        return t
+    # The layout is based on the company's approved navy / gold visual identity.
+    header=Table([[BrandMark(51),[
+        p("TOPRAK GRUP GLOBAL","brand"),
+        p(COMPANY,"sub"),p(ADDRESS,"sub")
+    ],[
+        p(KINDS[kind],"headline"),
+        p("BELGE NO / REFERENCE","label"),p(doc_id,"strong"),
+        p("Oluşturulma: "+str(created)[:19],"sub")
+    ]]],colWidths=[58,259,W-317],hAlign="LEFT")
+    header.setStyle(TableStyle([
+        ("VALIGN",(0,0),(-1,-1),"MIDDLE"),
+        ("LEFTPADDING",(0,0),(-1,-1),3),
+        ("RIGHTPADDING",(0,0),(-1,-1),3),
+        ("BOTTOMPADDING",(0,0),(-1,-1),10),
+    ]))
+    story=[header]
+    accent=Table([[""]],colWidths=[W],rowHeights=[3])
+    accent.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,-1),gold)]))
+    story.extend([accent,Spacer(1,12)])
+    half=(W-10)/2
+    parties=Table([[
+        box("GÖNDERİCİ / SENDER",[
+            ("Ticari unvan",COMPANY),("Adres",ADDRESS),
+            ("VKN / Vergi dairesi",(v("sender_vkn") or "—")+" / "+(v("sender_tax_office") or "—"))
+        ],half),
+        box("ALICI / CONSIGNEE",[
+            ("Firma",recipient),("Adres",recipient_address),
+            ("VKN / Vergi dairesi",(v("recipient_vkn") or "—")+" / "+(v("recipient_tax_office") or "—"))
+        ],half)
+    ]],colWidths=[half+5,half+5])
+    parties.setStyle(TableStyle([
+        ("VALIGN",(0,0),(-1,-1),"TOP"),
+        ("LEFTPADDING",(0,0),(-1,-1),0),
+        ("RIGHTPADDING",(0,0),(0,0),5),
+        ("RIGHTPADDING",(1,0),(1,0),0),
+        ("TOPPADDING",(0,0),(-1,-1),0),
+        ("BOTTOMPADDING",(0,0),(-1,-1),0),
+    ]))
+    story.extend([parties,Spacer(1,11)])
+    locations=Table([[
+        box("YÜKLEME / LOADING",[
+            ("Yükleme yeri",origin),
+            ("Fiilî sevk", (v("dispatch_date")+" "+v("dispatch_time")).strip() or "—")
+        ],half),
+        box("TESLİMAT / DELIVERY",[
+            ("Teslim yeri",destination),
+            ("İlgili sipariş",order_id)
+        ],half)
+    ]],colWidths=[half+5,half+5])
+    locations.setStyle(TableStyle([
+        ("VALIGN",(0,0),(-1,-1),"TOP"),
+        ("LEFTPADDING",(0,0),(-1,-1),0),
+        ("RIGHTPADDING",(0,0),(0,0),10),
+        ("RIGHTPADDING",(1,0),(1,0),0),
+        ("TOPPADDING",(0,0),(-1,-1),0),
+        ("BOTTOMPADDING",(0,0),(-1,-1),0),
+    ]))
+    story.extend([locations,Spacer(1,12),p("ÜRÜN / YÜK BİLGİLERİ","section"),Spacer(1,5)])
+    widths=[35,170,70,62,53,W-390]
+    headings=["Sıra","Ürün / Malzeme","Ambalaj","Miktar","Birim","Brüt kg"]
+    goods=Table([[p(h,"label") for h in headings],
+                 [p("1"),p(product),p(packages),p(quantity),p(unit),p(weight)]],
+                colWidths=widths,repeatRows=1,hAlign="LEFT")
+    goods.setStyle(TableStyle([
+        ("BACKGROUND",(0,0),(-1,0),pale),("GRID",(0,0),(-1,-1),.55,line),
+        ("VALIGN",(0,0),(-1,-1),"TOP"),
+        ("TOPPADDING",(0,0),(-1,-1),8),("BOTTOMPADDING",(0,0),(-1,-1),8),
+        ("LEFTPADDING",(0,0),(-1,-1),6),("RIGHTPADDING",(0,0),(-1,-1),6)
+    ]))
+    story.extend([goods,Spacer(1,12)])
+    transport=Table([[
+        box("TAŞIYICI / TRANSPORT",[
+            ("Taşıyıcı firma",carrier),("Sürücü",driver)
+        ],half),
+        box("ARAÇ / REFERANSLAR",[
+            ("Çekici / Dorse",(vehicle or "—")+" / "+(trailer or "—")),
+            ("Fatura / Ticari belge",v("invoice_ref"))
+        ],half)
+    ]],colWidths=[half+5,half+5])
+    transport.setStyle(TableStyle([
+        ("VALIGN",(0,0),(-1,-1),"TOP"),
+        ("LEFTPADDING",(0,0),(-1,-1),0),
+        ("RIGHTPADDING",(0,0),(0,0),10),
+        ("RIGHTPADDING",(1,0),(1,0),0),
+        ("TOPPADDING",(0,0),(-1,-1),0),
+        ("BOTTOMPADDING",(0,0),(-1,-1),0)
+    ]))
+    story.extend([transport,Spacer(1,8)])
+    if notes:
+        story.extend([p("AÇIKLAMALAR / REMARKS","section"),p(notes),Spacer(1,6)])
+    sign_width=W/3
+    signature_data=[
+        ("SEVK EDEN","İmza / Kaşe"),
+        ("TAŞIYICI","İmza"),
+        ("TESLİM ALAN","İmza / Kaşe"),
+    ]
+    signatures=Table([[[
+        p(heading,"section"),p(subtitle,"label"),Spacer(1,38)
+    ] for heading,subtitle in signature_data]],colWidths=[sign_width]*3,hAlign="LEFT")
+    signatures.setStyle(TableStyle([
+        ("BOX",(0,0),(-1,-1),.6,line),("INNERGRID",(0,0),(-1,-1),.6,line),
+        ("VALIGN",(0,0),(-1,-1),"TOP"),
+        ("LEFTPADDING",(0,0),(-1,-1),10),("TOPPADDING",(0,0),(-1,-1),9),
+        ("BOTTOMPADDING",(0,0),(-1,-1),6)
+    ]))
+    story.extend([Spacer(1,8),signatures])
+    def footer(canvas,document):
         canvas.saveState()
-        canvas.setStrokeColor(colors.HexColor("#B9C5D0"))
-        canvas.setLineWidth(.45)
-        canvas.line(34, 31, A4[0]-34, 31)
-        canvas.setFont(FONT, 6.7)
-        canvas.setFillColor(colors.HexColor("#555555"))
-        canvas.drawRightString(A4[0]-34, 19, str(document.page))
+        canvas.setStrokeColor(line)
+        canvas.line(34,28,A4[0]-34,28)
+        canvas.setFont(FONT,7)
+        canvas.setFillColor(muted)
+        canvas.drawString(34,16,"TOPRAK GRUP GLOBAL")
+        canvas.drawRightString(A4[0]-34,16,str(document.page))
         canvas.restoreState()
-    doc.build(story,onFirstPage=draft_footer,onLaterPages=draft_footer)
+    doc.build(story,onFirstPage=footer,onLaterPages=footer)
     return buf.getvalue()
 
 def install(app, db, csrf, verify_csrf, require_user, templates):

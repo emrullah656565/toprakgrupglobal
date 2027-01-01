@@ -1,19 +1,30 @@
 {% extends "base.html" %}{% block content %}
-<h1>Sevk İrsaliyesi ve CMR Yönetimi</h1>
-<p>Türkiye içi sevk irsaliyesi ve uluslararası karayolu CMR belgesini tek ekrandan hazırlayın. <strong>Bu bölüm GİB'e e-İrsaliye göndermez ve resmî e-CMR düzenlemez.</strong></p>
-<p><a class="button" href="/admin/logistics">Lojistik taleplerine dön</a> <a class="button" href="/admin/logistics/cmr">Ayrıntılı CMR ekranı</a> <a class="button" href="/admin/logistics/operations">Araç ve sürücüler</a></p>
-<article style="background:white;padding:18px;border-radius:12px">
-<h2>Yeni belge oluştur</h2><p>Gönderici: {{company.get("company_name","Toprak Grup Global")}} · {{company.get("address","")}}</p><p>Vergi bilgileri yalnızca bu taslağa kaydedilir; eksikse boş bırakın. Şirketin doğrulanmamış VKN bilgilerini otomatik doldurmayız.</p>
+<link rel="stylesheet" href="/admin/static/dispatch-premium.css?v=20270101">
+<div class="dispatch-shell">
+<header class="dispatch-header">
+  <div class="dispatch-heading"><span class="dispatch-eyebrow">TOPRAK GRUP GLOBAL · LOJİSTİK MERKEZİ</span><h1>İrsaliye ve CMR Yönetimi</h1>
+  <p>Sevkiyat belgeleri, taşıma bilgileri ve PDF arşivi tek yönetim ekranında.</p></div>
+  <img src="/admin/static/logo.svg" width="66" height="66" alt="Toprak Grup Global">
+</header>
+<nav class="dispatch-links" aria-label="Lojistik bağlantıları">
+<a href="/admin/logistics">Lojistik Talepleri</a><a href="/admin/logistics/cmr">CMR İşlemleri</a><a href="/admin/logistics/operations">Araçlar ve Sürücüler</a>
+</nav>
+<div class="dispatch-cards">
+<a href="#dispatch-new" class="dispatch-card"><span class="dispatch-card-icon">▤</span><strong>Sevk İrsaliyesi Oluştur</strong><small>Türkiye içi ürün ve araç sevkiyatı</small><span class="dispatch-card-link">Yeni irsaliye ↗</span></a>
+<a href="/admin/logistics/cmr?new=1" class="dispatch-card"><span class="dispatch-card-icon">▥</span><strong>CMR Oluştur</strong><small>Uluslararası kara yolu taşımacılığı</small><span class="dispatch-card-link">Yeni CMR ↗</span></a>
+</div>
+<section class="dispatch-panel" id="dispatch-new">
+<div class="dispatch-panel-title"><span class="dispatch-eyebrow">YENİ KAYIT</span><h2>Sevkiyat belgesi oluştur</h2>
+<p><b>Gönderici:</b> {{company.get("company_name","Toprak Grup Global")}}<br>{{company.get("address","")}}</p></div>
 <form method="post" action="/admin/logistics/dispatch-documents">
 <input type="hidden" name="csrf_token" value="{{csrf}}">
-<label>Belge türü<select name="kind" required><option value="DOMESTIC">Türkiye içi sevk irsaliyesi</option><option value="CMR">Uluslararası CMR</option></select></label>
+<fieldset class="dispatch-fieldset"><legend>Belge ve firma bilgileri</legend><div class="dispatch-fields"><label>Belge türü<select name="kind" required><option value="DOMESTIC">Türkiye içi sevk irsaliyesi</option><option value="CMR">Uluslararası CMR</option></select></label>
 <label>Gönderici VKN (10 haneli şirket VKN / 11 haneli TCKN)<input name="sender_vkn" inputmode="numeric" maxlength="11" pattern="[0-9]{10,11}" placeholder="Doğrulanmış numara"></label>
 <label>Gönderici vergi dairesi<input name="sender_tax_office" maxlength="100"></label>
 <label>Alıcı firma<input name="recipient" maxlength="200" required></label>
 <label>Alıcı VKN / vergi kimliği<input name="recipient_vkn" inputmode="numeric" maxlength="11" pattern="[0-9]{10,11}"></label>
 <label>Alıcı vergi dairesi<input name="recipient_tax_office" maxlength="100"></label>
-<label>Alıcı adresi<textarea name="recipient_address" maxlength="400" rows="2"></textarea></label>
-<label>Yükleme yeri<input name="origin" maxlength="200" required></label>
+<label>Alıcı adresi<textarea name="recipient_address" maxlength="400" rows="2"></textarea></label></div></fieldset><fieldset class="dispatch-fieldset"><legend>Sevk ve yük bilgileri</legend><div class="dispatch-fields"><label>Yükleme yeri<input name="origin" maxlength="200" required></label>
 <label>Teslimat yeri<input name="destination" maxlength="200" required></label>
 <label>Fiilî sevk tarihi (Türkiye içi irsaliye için gerekli)<input type="date" name="dispatch_date"></label>
 <label>Fiilî sevk saati (Türkiye içi irsaliye için gerekli)<input type="time" name="dispatch_time"></label>
@@ -21,23 +32,19 @@
 <label>Ürün açıklaması<input name="product" maxlength="200" required></label>
 <label>Miktar<input name="quantity" type="number" min="0.001" step="0.001" required></label>
 <label>Birim<select name="unit"><option>TON</option><option>KG</option><option>ADET</option><option>PALET</option><option>KOLİ</option></select></label>
-<label>Brüt ağırlık (kg)<input name="gross_weight" type="number" min="0.001" step="0.001"></label>
-<label>Ambalaj / koli / palet<input name="packages" maxlength="120"></label>
+<label>Brüt ağırlık (kg)<input name="gross_weight" type="number" min="0.001" step="0.001"></label></div></fieldset><fieldset class="dispatch-fieldset"><legend>Taşıyıcı ve referanslar</legend><div class="dispatch-fields"><label>Ambalaj / koli / palet<input name="packages" maxlength="120"></label>
 <label>Çekici plakası<input name="vehicle" maxlength="40"></label>
 <label>Dorse plakası<input name="trailer" maxlength="40"></label>
 <label>Sürücü<input name="driver" maxlength="120"></label>
 <label>Taşıyıcı firma<input name="carrier" maxlength="200"></label>
 <label>İlgili sipariş numarası (CMR ile ilişkilendirmek için)<input name="order_id" maxlength="100"></label>
-<label>Notlar<textarea name="notes" maxlength="800" rows="3"></textarea></label>
-<p><strong>Not:</strong> İmza ve kaşe otomatik basılmaz. Onaylı görseller için <a href="/admin/logistics/cmr/profile">CMR şirket/imza ayarları</a> kullanılabilir. Bu PDF resmî e-İrsaliye değildir.</p><button class="primary" type="submit">Belgeyi kaydet</button>
-</form></article>
-<h2>Belge arşivi</h2>
+<label>Notlar<textarea name="notes" maxlength="800" rows="3"></textarea></label></div></fieldset><div class="dispatch-form-actions"><p class="dispatch-help">İmza ve kaşe görselleri yalnızca yetkilendirilmiş CMR şirket ayarlarından yönetilir.</p><button class="button primary dispatch-submit" type="submit">Belge oluştur ve kaydet</button>
+</form></div></section>
+<section class="dispatch-panel" id="dispatch-archive"><div class="dispatch-panel-title"><span class="dispatch-eyebrow">ARŞİV</span><h2>Son Belgeler</h2><p>Oluşturulan belgelerinizi görüntüleyin ve PDF çıktısını indirin.</p></div>
+<div class="dispatch-records">
 {% for row in rows %}
-<article style="background:white;padding:15px;border-radius:12px;margin-bottom:12px;overflow-wrap:anywhere">
-<strong>{{kinds.get(row[1],row[1])}}</strong> — {{row[0]}}
-<p>{{row[2]}} · {{row[3]}} → {{row[4]}} · {{row[5]}}</p>
-<p>{{row[6] | date_tr}}</p>
-<a class="button" href="/admin/logistics/dispatch-documents/{{row[0]}}/pdf">PDF indir</a>
-</article>
-{% else %}<p>Henüz oluşturulmuş belge yok.</p>{% endfor %}
-{% endblock %}
+<article class="dispatch-record"><div><span class="dispatch-doc-type">{{kinds.get(row[1],row[1])}}</span>
+<strong>{{row[0]}}</strong><p>{{row[2]}} · {{row[3]}} → {{row[4]}}</p><small>{{row[5]}} · {{row[6] | date_tr}}</small></div>
+<a class="button dispatch-download" href="/admin/logistics/dispatch-documents/{{row[0]}}/pdf">PDF indir ↗</a></article>
+{% else %}<p class="dispatch-empty">Henüz oluşturulmuş belge bulunmuyor.</p>{% endfor %}
+</div></section></div>{% endblock %}
