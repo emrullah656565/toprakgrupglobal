@@ -19,7 +19,7 @@ from brand_logo import BrandMark
 ROOT = "/admin/logistics/dispatch-documents"
 COMPANY = "TOPRAK GRUP GLOBAL GIDA İNŞAAT İTHALAT İHRACAT TİCARET VE SANAYİ LTD. ŞTİ."
 ADDRESS = "KIŞLA MAH. TURGUT ÖZAL BLV. A BLOK NO:21 İÇ KAPI NO:16 ERCİŞ / VAN"
-KINDS = {"DOMESTIC":"Sevk irsaliyesi TASLAĞI", "CMR":"CMR taşıma senedi TASLAĞI"}
+KINDS = {"DOMESTIC":"Sevk İrsaliyesi", "CMR":"CMR Taşıma Senedi"}
 FONT = "DispatchDejaVu"
 pdfmetrics.registerFont(TTFont(FONT,str(Path(__file__).parent/"static"/"cmr-font.ttf")))
 
@@ -75,7 +75,7 @@ def pdf_document(row, extra=None):
         canvas.line(34, 31, A4[0]-34, 31)
         canvas.setFont(FONT, 6.7)
         canvas.setFillColor(colors.HexColor("#555555"))
-        canvas.drawString(34, 19, "TASLAKTIR. GİB e-İrsaliye, e-CMR veya imzalı taşıma belgesi değildir.")
+        canvas.drawString(34, 19, "Bilgi: GİB e-İrsaliye, e-CMR veya imzalı taşıma belgesi değildir.")
         canvas.drawRightString(A4[0]-34, 19, str(document.page))
         canvas.restoreState()
     doc.build(story,onFirstPage=draft_footer,onLaterPages=draft_footer)
