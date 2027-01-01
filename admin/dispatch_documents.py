@@ -1,7 +1,7 @@
 """Private shipment-document drafts. Does not issue GIB e-Irsaliye or e-CMR."""
 import re
 import secrets
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
 from xml.sax.saxutils import escape as xml_escape
@@ -28,7 +28,9 @@ def check_text(value, limit=300):
         raise HTTPException(400,"Geçersiz metin")
     return value
 
-def pdf_document(row):
+def pdf_document(row, extra=None):
+    extra=extra or {}
+    def v(key): return extra.get(key, '')
     (doc_id,kind,created,recipient,recipient_address,origin,destination,product,
      quantity,unit,weight,packages,vehicle,trailer,driver,carrier,notes,order_id) = row
     buf=BytesIO()
@@ -41,15 +43,19 @@ def pdf_document(row):
     }
     def p(value,sty="body"):
         return Paragraph(xml_escape(str(value or "—")).replace("\n","<br/>"),styles[sty])
-    story=[p(COMPANY,"title"),p(ADDRESS,"small"),Spacer(1,16),
+    story=[p(COMPANY,"title"),p(ADDRESS,"small"),p("Gönderici VKN / Tax ID: "+(v("sender_vkn") or "—")+" · Vergi dairesi: "+(v("sender_tax_office") or "—"),"small"),Spacer(1,16),
            p(KINDS[kind],"title"),p("Belge referansı: "+doc_id+" | Oluşturulma: "+str(created)[:19]),Spacer(1,10)]
     fields=[("Gönderici / Sender",COMPANY),("Alıcı / Consignee",recipient),
-            ("Alıcı adresi / Address",recipient_address),("Yükleme yeri / Place of loading",origin),
+            ("Alıcı adresi / Address",recipient_address),
+            ("Alıcı VKN / Tax ID",v("recipient_vkn")),
+            ("Alıcı vergi dairesi / Tax office",v("recipient_tax_office")),
+            ("Fiilî sevk tarihi ve saati / Dispatch time",(v("dispatch_date")+" "+v("dispatch_time")).strip()),("Yükleme yeri / Place of loading",origin),
             ("Teslim yeri / Place of delivery",destination),("Ürün / Goods",product),
             ("Miktar / Quantity",quantity+" "+unit),("Brüt ağırlık (kg) / Gross weight",weight),
             ("Ambalaj / Packages",packages),("Çekici plakası / Vehicle",vehicle),
             ("Dorse plakası / Trailer",trailer),("Sürücü / Driver",driver),
             ("Taşıyıcı / Carrier",carrier),("İlgili sipariş / Order",order_id),
+            ("Fatura referansı / Invoice reference",v("invoice_ref")),
             ("Notlar / Remarks",notes)]
     rows=[[p(a),p(b)] for a,b in fields]
     table=Table(rows,colWidths=[175,350],hAlign="LEFT")
@@ -57,7 +63,7 @@ def pdf_document(row):
         ("VALIGN",(0,0),(-1,-1),"TOP"),("BACKGROUND",(0,0),(0,-1),colors.HexColor("#EDF2F6")),
         ("TOPPADDING",(0,0),(-1,-1),7),("BOTTOMPADDING",(0,0),(-1,-1),7)]))
     story.extend([table,Spacer(1,15),
-      p("Gönderici imzası / Sender signature: ____________________"),Spacer(1,10),
+      p("Gönderici imzası ve kaşesi / Sender signature and stamp: ____________________"),Spacer(1,10),
       p("Teslim alan imzası / Consignee signature: ____________________"),Spacer(1,12),
       p("TASLAKTIR. Bu PDF GİB e-İrsaliye, e-CMR veya imzalı taşıma belgesi değildir.","small")])
     doc.build(story)
@@ -77,14 +83,22 @@ def install(app, db, csrf, verify_csrf, require_user, templates):
                 created_by TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )""")
             conn.execute("CREATE INDEX IF NOT EXISTS logistics_dispatch_document_created ON logistics_dispatch_documents(created_at)")
+            conn.execute("""CREATE TABLE IF NOT EXISTS logistics_dispatch_document_details (
+                document_id TEXT PRIMARY KEY REFERENCES logistics_dispatch_documents(id),
+                sender_vkn TEXT NOT NULL DEFAULT '', sender_tax_office TEXT NOT NULL DEFAULT '',
+                recipient_vkn TEXT NOT NULL DEFAULT '', recipient_tax_office TEXT NOT NULL DEFAULT '',
+                dispatch_date TEXT NOT NULL DEFAULT '', dispatch_time TEXT NOT NULL DEFAULT '',
+                invoice_ref TEXT NOT NULL DEFAULT ''
+            )""")
 
     @app.get(ROOT)
     def index(request: Request):
         require_user(request)
         with db() as conn:
             rows=conn.execute("SELECT id,kind,recipient,origin,destination,product,created_at FROM logistics_dispatch_documents ORDER BY created_at DESC,id DESC LIMIT 100").fetchall()
+            company=dict(conn.execute("SELECT key,value FROM settings WHERE key IN (\'company_name\',\'address\')").fetchall())
         return templates.TemplateResponse(request,"dispatch_documents.html",
-            {"section":"dispatch_documents","csrf":csrf(request),"rows":rows,"kinds":KINDS},
+            {"section":"dispatch_documents","csrf":csrf(request),"rows":rows,"kinds":KINDS,"company":company},
             headers={"Cache-Control":"no-store"})
 
     @app.post(ROOT)
@@ -96,9 +110,25 @@ def install(app, db, csrf, verify_csrf, require_user, templates):
                packages: str=Form("",max_length=120),vehicle: str=Form("",max_length=40),
                trailer: str=Form("",max_length=40),driver: str=Form("",max_length=120),
                carrier: str=Form("",max_length=200),notes: str=Form("",max_length=800),
-               order_id: str=Form("",max_length=100)):
+               order_id: str=Form("",max_length=100),
+               sender_vkn: str=Form("",max_length=11),sender_tax_office: str=Form("",max_length=100),
+               recipient_vkn: str=Form("",max_length=11),recipient_tax_office: str=Form("",max_length=100),
+               dispatch_date: str=Form("",max_length=10),dispatch_time: str=Form("",max_length=5),
+               invoice_ref: str=Form("",max_length=80)):
         actor=require_user(request)
         verify_csrf(request,csrf_token)
+        for number in (sender_vkn,recipient_vkn):
+            if number and not re.fullmatch(r"[0-9]{10,11}",number):
+                raise HTTPException(400,"Vergi numarası yalnızca 10 veya 11 rakam içermeli")
+        if dispatch_date or dispatch_time:
+            try:
+                datetime.strptime(dispatch_date+" "+dispatch_time,"%Y-%m-%d %H:%M")
+            except ValueError:
+                raise HTTPException(400,"Sevk tarihi ve saati birlikte geçerli girilmeli")
+        if kind=="DOMESTIC" and not (dispatch_date and dispatch_time):
+            raise HTTPException(400,"Yurt içi irsaliye taslağında sevk tarihi ve saati gereklidir")
+        extra=[check_text(x) for x in (sender_vkn,sender_tax_office,recipient_vkn,
+                    recipient_tax_office,dispatch_date,dispatch_time,invoice_ref)]
         if kind not in KINDS or unit not in ("TON","KG","ADET","PALET","KOLİ"):
             raise HTTPException(400,"Geçersiz belge türü veya birim")
         try:
@@ -120,6 +150,10 @@ def install(app, db, csrf, verify_csrf, require_user, templates):
                 packages,vehicle,trailer,driver,carrier,notes,order_id,created_by)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                 (doc_id,kind,*values[:6],unit,*values[6:],actor["username"]))
+            conn.execute("""INSERT INTO logistics_dispatch_document_details
+                (document_id,sender_vkn,sender_tax_office,recipient_vkn,recipient_tax_office,
+                 dispatch_date,dispatch_time,invoice_ref)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",(doc_id,*extra))
             conn.execute("INSERT INTO audit_log(actor,action,target) VALUES (%s,%s,%s)",
                          (actor["username"],"logistics.dispatch_document.create",doc_id))
         return RedirectResponse(ROOT,303)
@@ -132,7 +166,13 @@ def install(app, db, csrf, verify_csrf, require_user, templates):
                 product,quantity,unit,gross_weight,packages,vehicle,trailer,driver,carrier,notes,order_id
                 FROM logistics_dispatch_documents WHERE id=%s""",(doc_id,)).fetchone()
         if not row: raise HTTPException(404)
-        pdf=pdf_document(row)
+        with db() as conn:
+            details=conn.execute("""SELECT sender_vkn,sender_tax_office,recipient_vkn,
+                recipient_tax_office,dispatch_date,dispatch_time,invoice_ref
+                FROM logistics_dispatch_document_details WHERE document_id=%s""",(doc_id,)).fetchone()
+        keys=("sender_vkn","sender_tax_office","recipient_vkn","recipient_tax_office",
+              "dispatch_date","dispatch_time","invoice_ref")
+        pdf=pdf_document(row,dict(zip(keys,details)) if details else {})
         return Response(content=pdf,media_type="application/pdf",headers={
             "Cache-Control":"no-store",
             "Content-Disposition":'attachment; filename="'+doc_id+'.pdf"'})
