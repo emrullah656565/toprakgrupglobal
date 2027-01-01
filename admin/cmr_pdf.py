@@ -11,6 +11,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether, Image
+from brand_logo import BrandMark
 from cmr_layout import BOXES, ROWS, PLATE_LABEL, TITLE, NOTICE_UNSIGNED, NOTICE_MARK, CONVENTION
 
 FONT="CMRDejaVu"
@@ -73,7 +74,7 @@ def make_pdf(fields,values,reference,order_id="",mark=None,sender_marks=None):
     doc=SimpleDocTemplate(buf,pagesize=A4,leftMargin=24,rightMargin=24,topMargin=20,bottomMargin=24,
                           title="CMR - "+reference,author="Toprak Grup Global")
     width=doc.width-12 # ReportLab's default frame has six-point internal padding.
-    story=[p("TOPRAK GRUP GLOBAL",label),p("CMR / CONSIGNMENT NOTE",title),
+    story=[Table([[BrandMark(43),[p("TOPRAK GRUP GLOBAL",title),p("CMR / CONSIGNMENT NOTE",label)]]],colWidths=[54,width-54]),
            p(TITLE[0]+" · "+TITLE[1],label),p(TITLE[2],label_fa),
            p("Belge no / Reference: "+reference+(" · Order: "+order_id if order_id else "")),Spacer(1,4)]
     for notice in (NOTICE_MARK if mark or sender_marks else NOTICE_UNSIGNED,CONVENTION):

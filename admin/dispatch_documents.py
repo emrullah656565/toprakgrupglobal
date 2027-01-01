@@ -14,6 +14,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from pathlib import Path
+from brand_logo import BrandMark
 
 ROOT = "/admin/logistics/dispatch-documents"
 COMPANY = "TOPRAK GRUP GLOBAL GIDA İNŞAAT İTHALAT İHRACAT TİCARET VE SANAYİ LTD. ŞTİ."
@@ -43,7 +44,7 @@ def pdf_document(row, extra=None):
     }
     def p(value,sty="body"):
         return Paragraph(xml_escape(str(value or "—")).replace("\n","<br/>"),styles[sty])
-    story=[p(COMPANY,"title"),p(ADDRESS,"small"),p("Gönderici VKN / Tax ID: "+(v("sender_vkn") or "—")+" · Vergi dairesi: "+(v("sender_tax_office") or "—"),"small"),Spacer(1,16),
+    story=[Table([[BrandMark(52),[p("TOPRAK GRUP GLOBAL","title"),p(COMPANY,"small"),p(ADDRESS,"small"),p("Gönderici VKN / Tax ID: "+(v("sender_vkn") or "—")+" · Vergi dairesi: "+(v("sender_tax_office") or "—"),"small")]]],colWidths=[66,459]),Spacer(1,16),
            p(KINDS[kind],"title"),p("Belge referansı: "+doc_id+" | Oluşturulma: "+str(created)[:19]),Spacer(1,10)]
     fields=[("Gönderici / Sender",COMPANY),("Alıcı / Consignee",recipient),
             ("Alıcı adresi / Address",recipient_address),

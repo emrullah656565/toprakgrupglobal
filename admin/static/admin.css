@@ -31,3 +31,5 @@ main,.content,.panel,.table-wrap,.form-grid>*,.split>*{min-width:0}.table-wrap{m
  .modal-actions .button{min-height:44px;white-space:normal}
 }
 @media(max-width:360px){.content{padding:10px}.panel{padding:10px}.data-card-table tbody tr{padding:11px;gap:10px}.topbar span{font-size:11px}.sidebar{padding:12px}.mobile-nav-toggle{padding:6px 8px}}
+
+.brand-icon{display:block;object-fit:contain;border:0;padding:0;background:transparent;flex-shrink:0}
