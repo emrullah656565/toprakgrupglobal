@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% block content %}
-<h1>Sevk İrsaliyesi ve CMR Taslakları</h1>
-<p>Türkiye içi sevk irsaliyesi ve uluslararası karayolu CMR taslağını tek ekrandan oluşturun. <strong>Bu bölüm GİB'e e-İrsaliye göndermez ve resmî e-CMR düzenlemez.</strong></p>
+<h1>Sevk İrsaliyesi ve CMR Yönetimi</h1>
+<p>Türkiye içi sevk irsaliyesi ve uluslararası karayolu CMR belgesini tek ekrandan hazırlayın. <strong>Bu bölüm GİB'e e-İrsaliye göndermez ve resmî e-CMR düzenlemez.</strong></p>
 <p><a class="button" href="/admin/logistics">Lojistik taleplerine dön</a> <a class="button" href="/admin/logistics/cmr">Ayrıntılı CMR ekranı</a> <a class="button" href="/admin/logistics/operations">Araç ve sürücüler</a></p>
 <article style="background:white;padding:18px;border-radius:12px">
-<h2>Yeni belge taslağı</h2><p>Gönderici: {{company.get("company_name","Toprak Grup Global")}} · {{company.get("address","")}}</p><p>Vergi bilgileri yalnızca bu taslağa kaydedilir; eksikse boş bırakın. Şirketin doğrulanmamış VKN bilgilerini otomatik doldurmayız.</p>
+<h2>Yeni belge oluştur</h2><p>Gönderici: {{company.get("company_name","Toprak Grup Global")}} · {{company.get("address","")}}</p><p>Vergi bilgileri yalnızca bu taslağa kaydedilir; eksikse boş bırakın. Şirketin doğrulanmamış VKN bilgilerini otomatik doldurmayız.</p>
 <form method="post" action="/admin/logistics/dispatch-documents">
 <input type="hidden" name="csrf_token" value="{{csrf}}">
 <label>Belge türü<select name="kind" required><option value="DOMESTIC">Türkiye içi sevk irsaliyesi</option><option value="CMR">Uluslararası CMR</option></select></label>
@@ -29,7 +29,7 @@
 <label>Taşıyıcı firma<input name="carrier" maxlength="200"></label>
 <label>İlgili sipariş numarası (CMR ile ilişkilendirmek için)<input name="order_id" maxlength="100"></label>
 <label>Notlar<textarea name="notes" maxlength="800" rows="3"></textarea></label>
-<p><strong>Not:</strong> İmza ve kaşe otomatik basılmaz. Onaylı görseller için <a href="/admin/logistics/cmr/profile">CMR şirket/imza ayarları</a> kullanılabilir. Bu PDF resmî e-İrsaliye değildir.</p><button class="primary" type="submit">Taslağı kaydet</button>
+<p><strong>Not:</strong> İmza ve kaşe otomatik basılmaz. Onaylı görseller için <a href="/admin/logistics/cmr/profile">CMR şirket/imza ayarları</a> kullanılabilir. Bu PDF resmî e-İrsaliye değildir.</p><button class="primary" type="submit">Belgeyi kaydet</button>
 </form></article>
 <h2>Belge arşivi</h2>
 {% for row in rows %}
@@ -39,5 +39,5 @@
 <p>{{row[6] | date_tr}}</p>
 <a class="button" href="/admin/logistics/dispatch-documents/{{row[0]}}/pdf">PDF indir</a>
 </article>
-{% else %}<p>Henüz oluşturulmuş belge taslağı yok.</p>{% endfor %}
+{% else %}<p>Henüz oluşturulmuş belge yok.</p>{% endfor %}
 {% endblock %}
