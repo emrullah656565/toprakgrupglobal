@@ -32,6 +32,8 @@ def supported(values):
 def make_pdf(fields,values,reference,order_id="",mark=None,sender_marks=None):
     buf=BytesIO()
     navy=colors.HexColor("#142c42")
+    gold=colors.HexColor("#C6A15A")
+    pale=colors.HexColor("#F1F5F8")
     muted=colors.HexColor("#40576a")
     line=colors.HexColor("#7890a3")
     def style(name,size,color=navy,align=0):
@@ -77,6 +79,9 @@ def make_pdf(fields,values,reference,order_id="",mark=None,sender_marks=None):
     story=[Table([[BrandMark(43),[p("TOPRAK GRUP GLOBAL",title),p("CMR / CONSIGNMENT NOTE",label)]]],colWidths=[54,width-54]),
            p(TITLE[0]+" · "+TITLE[1],label),p(TITLE[2],label_fa),
            p("Belge no / Reference: "+reference+(" · Order: "+order_id if order_id else "")),Spacer(1,4)]
+    accent=Table([[""]],colWidths=[width],rowHeights=[3])
+    accent.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,-1),gold)]))
+    story.extend([accent,Spacer(1,5)])
     for notice in (NOTICE_MARK if mark or sender_marks else NOTICE_UNSIGNED,CONVENTION):
         story.extend(lines(notice[0],width,tiny,tiny_fa))
         story.extend(lines(notice[1],width,tiny,tiny_fa))
@@ -114,6 +119,8 @@ def make_pdf(fields,values,reference,order_id="",mark=None,sender_marks=None):
         table.setStyle(TableStyle([("GRID",(0,0),(-1,-1),.55,line),("VALIGN",(0,0),(-1,-1),"TOP"),
                                    ("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3),
                                    ("LEFTPADDING",(0,0),(-1,-1),5),("RIGHTPADDING",(0,0),(-1,-1),5)]))
+        if row[0]>=22:
+            table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,-1),pale)]))
         story.append(KeepTogether([table]))
     def footer(c,d):
         c.saveState();c.setFont(FONT,7);c.setFillColor(muted)
