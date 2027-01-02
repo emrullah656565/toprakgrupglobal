@@ -3,7 +3,7 @@ from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from threading import Thread
 from functools import partial
 from pathlib import Path
-import json, os
+import json, os, re
 root=Path(__file__).resolve().parents[1]
 class Handler(SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
@@ -59,9 +59,21 @@ with sync_playwright() as p:
    page.goto(url+'/brochure-'+code+'.html',wait_until='domcontentloaded')
    assert page.locator('h1').count()==1
    assert page.locator('link[hreflang]').count()==5
-   assert page.locator('main li').count()==6
-   assert page.locator('button').is_visible()
-   assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth+2')
+   assert page.locator('.sectors .sector').count()==6
+   assert page.locator('.steps li').count()==3
+   assert page.locator('.toolbar button.print').is_visible()
+   assert page.locator('.languages a').count()==4
+   assert page.locator('.languages a[aria-current="page"]').count()==1
+   page.wait_for_load_state('load')
+   assert page.evaluate('Array.from(document.images).every(img => img.complete && img.naturalWidth > 0)'),(width,code,'image')
+   assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth+2'),(width,code,'overflow')
+   if width in (390,1348):
+    out=Path(os.environ.get('B2B_SCREENSHOTS','/tmp'))
+    out.mkdir(parents=True,exist_ok=True)
+    page.screenshot(path=str(out/f'brochure-{code}-{width}.png'),full_page=True)
+    if width==1348:
+     data=page.pdf(path=str(out/f'brochure-{code}.pdf'),prefer_css_page_size=True,print_background=True)
+     assert len(re.findall(rb'/Type\s*/Page\b',data))==1,(code,'print page count')
    print('PASS',width,lang or 'tr',flush=True)
   ctx.close()
  browser.close()
