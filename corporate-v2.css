@@ -28,3 +28,12 @@
 body[data-page="home"] .hero{background-image:linear-gradient(90deg,#040c18fa,#040c18dc 45%,#040c184c),url('/assets/home-optimized-20261231/hero-1600.webp')}
 body[data-page="home"] .press-card figure img{width:100%;height:auto;aspect-ratio:2/1;object-fit:cover}
 @media(max-width:650px){body[data-page="home"] .hero{background-image:linear-gradient(90deg,#040c18fa,#040c18dc 45%,#040c184c),url('/assets/home-optimized-20261231/hero-900.webp')}}
+
+/* Homepage brand and activity-card polish. Keep other page navigation unchanged. */
+body[data-page="home"] .nav .brand .logo{width:88px;height:88px;flex:0 0 88px}
+body[data-page="home"] .home-activity-cards{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+body[data-page="home"] .home-activity-cards .photo-card{min-width:0}
+@media(min-width:651px) and (max-width:1050px){body[data-page="home"] .home-activity-cards{grid-template-columns:repeat(4,minmax(0,1fr))}body[data-page="home"] .home-activity-cards>.photo-card{grid-column:span 2}body[data-page="home"] .home-activity-cards>.photo-card:last-child{grid-column:2 / span 2}}
+@media(min-width:651px) and (max-width:800px){body[data-page="home"] .nav .brand .logo{width:78px;height:78px;flex-basis:78px}}
+@media(max-width:650px){body[data-page="home"] .nav .brand .logo{width:52px!important;height:52px!important;flex-basis:52px}body[data-page="home"] .home-activity-cards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:380px){body[data-page="home"] .nav .brand .logo{width:46px!important;height:46px!important;flex-basis:46px}}

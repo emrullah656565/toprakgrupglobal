@@ -34,6 +34,15 @@ with sync_playwright() as p:
      assert page.locator('.home-legal-name').is_visible()
      page.wait_for_load_state('load')
      assert page.locator('.nav .logo').evaluate('img=>img.complete && img.naturalWidth>0')
+     assert page.locator('.nav .logo').evaluate('img=>img.getBoundingClientRect().width') >= (46 if width<=380 else 52 if width<=650 else 78 if width<=800 else 88)-1,(width,lang,'logo size')
+     assert page.locator('.home-legal-name').evaluate('el=>parseFloat(getComputedStyle(el).fontSize)')>=15.5
+     cards=page.locator('.home-activity-cards > .photo-card')
+     assert cards.count()==3
+     boxes=[c.bounding_box() for c in cards.all()]
+     assert max(b['width'] for b in boxes)-min(b['width'] for b in boxes)<2,(width,lang,'card widths')
+     if 651<=width<=1050:
+      grid=page.locator('.home-activity-cards').bounding_box()
+      assert abs((boxes[2]['x']+boxes[2]['width']/2)-(grid['x']+grid['width']/2))<2,(width,lang,'centered activity card')
      assert page.locator('.press-card').count()==(3 if not lang else 2)
      assert page.locator('.home-portal a').count()==2
      assert page.locator('.home-trade-map img').count()==1
