@@ -2,8 +2,8 @@
 <html lang="{{ lang }}" dir="{{ 'rtl' if lang in ('ar','fa') else 'ltr' }}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>{{ t[title] }} · Toprak Grup Global</title>
-<link rel="stylesheet" href="/admin/static/b2b.css"></head>
-<body><header><div class="header-inner"><a class="brand" dir="ltr" href="https://toprakgrupglobal.com.tr/">TOPRAK GRUP <strong>GLOBAL</strong></a><a class="catalog-link" href="https://toprakgrupglobal.com.tr/b2b.html?lang={{ lang }}">{{ t.catalog }}</a></div></header>
+<link rel="stylesheet" href="/admin/static/b2b.css?v=20270102brand3"></head>
+<body><header><div class="header-inner"><a class="brand" dir="ltr" href="https://toprakgrupglobal.com.tr/"><img class="brand-logo" src="/admin/static/toprak-logo.svg" width="64" height="64" alt=""><span class="brand-wordmark" lang="tr"><b>TOPRAK GRUP GLOBAL</b><span>GIDA İNŞAAT İTHALAT İHRACAT TİCARET VE SANAYİ LİMİTED ŞİRKETİ</span></span></a><a class="catalog-link" href="https://toprakgrupglobal.com.tr/b2b.html?lang={{ lang }}">{{ t.catalog }}</a></div></header>
 <main>
 {% if title not in ('verify','reset','received') %}
 <nav class="languages" aria-label="Language" dir="ltr">{% for l,label in langs.items() %}<a lang="{{ l }}" href="?lang={{ l }}&amp;p={{ p|default(1) }}{% if title=='payment' %}&amp;key={{ offer[0] }}{% endif %}" {% if l==lang %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
