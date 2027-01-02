@@ -30,6 +30,10 @@ with sync_playwright() as p:
     if width_info['document']>width_info['viewport']+2:fail.append((width,lang,path,width_info))
     if path=='index.html':
      assert page.locator('.product-grid .product-card').count()==6
+     assert page.locator('.home-legal-name').inner_text()=='TOPRAK GRUP GLOBAL GIDA İNŞAAT İTHALAT İHRACAT TİCARET VE SANAYİ LİMİTED ŞİRKETİ'
+     assert page.locator('.home-legal-name').is_visible()
+     page.wait_for_load_state('load')
+     assert page.locator('.nav .logo').evaluate('img=>img.complete && img.naturalWidth>0')
      assert page.locator('.press-card').count()==(3 if not lang else 2)
      assert page.locator('.home-portal a').count()==2
      assert page.locator('.home-trade-map img').count()==1
