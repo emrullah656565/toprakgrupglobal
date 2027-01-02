@@ -47,10 +47,10 @@ with sync_playwright() as p:
      if 651<=width<=1050:
       grid=page.locator('.home-activity-cards').bounding_box()
       assert abs((boxes[2]['x']+boxes[2]['width']/2)-(grid['x']+grid['width']/2))<2,(width,lang,'centered activity card')
-     assert page.locator('.press-card').count()==(3 if not lang else 2)
+     assert page.locator('.press-card').count()==3
      assert page.locator('.home-portal a').count()==2
      assert page.locator('.home-trade-map img').count()==1
-     assert page.locator('.press-meta time').count()==(3 if not lang else 2)
+     assert page.locator('.press-meta time').count()==3
      assert page.locator('.home-portal a').first.is_visible()
      if width<=1100:
       menu=page.locator('#menu')
@@ -72,8 +72,15 @@ with sync_playwright() as p:
     else:
      assert page.locator('.trade-spec dt').count()>=5
      assert page.locator('main a[href*="b2b.html?q="]').count()==2
-   for path in ['faaliyetler.html','lojistik-depolama.html','b2b.html']:
+   for path in ['faaliyetler.html','lojistik-depolama.html','b2b.html','kurumsal.html','urunler.html','endustriyel-yedek-parca.html','ticaret-agi.html','iletisim.html']:
     page.goto(url+'/'+lang+path,wait_until='load')
+    if path=='faaliyetler.html':
+     assert page.locator('#dis-ticaret[href="ithalat-ihracat.html"]').count()==1
+     assert page.locator('#tedarik[href="tedarik-zinciri.html"]').count()==1
+     assert 'ticare Tags' not in page.locator('main').inner_text()
+    if path=='kurumsal.html':
+     assert 'Emrullah Earth' not in page.locator('main').inner_text()
+     assert 'Emrah Earth' not in page.locator('main').inner_text()
     brand=page.locator('header .legal-brand')
     assert ' '.join(brand.inner_text().split())=='TOPRAK GRUP GLOBAL GIDA İNŞAAT İTHALAT İHRACAT TİCARET VE SANAYİ LİMİTED ŞİRKETİ',(width,lang,path,'title')
     assert brand.is_visible()
