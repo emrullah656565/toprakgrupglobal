@@ -32,6 +32,10 @@ with sync_playwright() as p:
      assert page.locator('.product-grid .product-card').count()==6
      assert page.locator('.home-legal-name').inner_text()=='TOPRAK GRUP GLOBAL GIDA İNŞAAT İTHALAT İHRACAT TİCARET VE SANAYİ LİMİTED ŞİRKETİ'
      assert page.locator('.home-legal-name').is_visible()
+     assert ' '.join(page.locator('.nav .legal-brand').inner_text().split())==page.locator('.home-legal-name').inner_text()
+     assert page.locator('.nav .legal-brand-suffix').is_visible()
+     assert page.locator('.nav .legal-brand-suffix').evaluate('el=>el.scrollWidth<=el.clientWidth+2')
+     assert page.locator('.nav .legal-brand').evaluate('el=>el.getBoundingClientRect().right<=el.closest(".nav").getBoundingClientRect().right+2')
      page.wait_for_load_state('load')
      assert page.locator('.nav .logo').evaluate('img=>img.complete && img.naturalWidth>0')
      assert page.locator('.nav .logo').evaluate('img=>img.getBoundingClientRect().width') >= (46 if width<=380 else 52 if width<=650 else 78 if width<=800 else 88)-1,(width,lang,'logo size')

@@ -37,3 +37,18 @@ body[data-page="home"] .home-activity-cards .photo-card{min-width:0}
 @media(min-width:651px) and (max-width:800px){body[data-page="home"] .nav .brand .logo{width:78px;height:78px;flex-basis:78px}}
 @media(max-width:650px){body[data-page="home"] .nav .brand .logo{width:52px!important;height:52px!important;flex-basis:52px}body[data-page="home"] .home-activity-cards{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:380px){body[data-page="home"] .nav .brand .logo{width:46px!important;height:46px!important;flex-basis:46px}}
+
+/* Complete registered company title next to the globe on every homepage. */
+body[data-page="home"] .nav .brand{gap:12px}
+body[data-page="home"] .nav .legal-brand{display:block!important;min-width:0!important;max-width:530px;text-align:start;line-height:1.25}
+body[data-page="home"] .nav .legal-brand b{display:block;font-size:clamp(.9rem,1.45vw,1.25rem)!important;line-height:1.2;letter-spacing:.045em!important}
+body[data-page="home"] .nav .legal-brand-suffix{display:block;margin-top:4px;color:#f2d98f;font:600 clamp(.72rem,1.03vw,.92rem)/1.35 Arial,sans-serif;letter-spacing:.035em;overflow-wrap:normal}
+[dir="rtl"] body[data-page="home"] .nav .legal-brand{text-align:right}
+@media(max-width:650px){
+ body[data-page="home"] .nav-shell .nav{grid-template-columns:minmax(0,1fr) 44px;gap:8px}
+ body[data-page="home"] .nav .menu{grid-column:2}
+ body[data-page="home"] .nav .brand{gap:10px}
+ body[data-page="home"] .nav .legal-brand{max-width:none}
+ body[data-page="home"] .nav .legal-brand b{font-size:clamp(.72rem,3.6vw,.94rem)!important}
+ body[data-page="home"] .nav .legal-brand-suffix{font-size:clamp(.66rem,2.8vw,.8rem);letter-spacing:.01em}
+}
