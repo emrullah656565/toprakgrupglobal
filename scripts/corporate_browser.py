@@ -72,12 +72,23 @@ with sync_playwright() as p:
     else:
      assert page.locator('.trade-spec dt').count()>=5
      assert page.locator('main a[href*="b2b.html?q="]').count()==2
+   for path in ['faaliyetler.html','lojistik-depolama.html','b2b.html']:
+    page.goto(url+'/'+lang+path,wait_until='load')
+    brand=page.locator('header .legal-brand')
+    assert ' '.join(brand.inner_text().split())=='TOPRAK GRUP GLOBAL GIDA İNŞAAT İTHALAT İHRACAT TİCARET VE SANAYİ LİMİTED ŞİRKETİ',(width,lang,path,'title')
+    assert brand.is_visible()
+    assert brand.locator('.legal-brand-suffix').evaluate('el=>el.scrollWidth<=el.clientWidth+2')
+    assert page.locator('header img[src*="logo.svg"]').first.evaluate('img=>img.complete && img.naturalWidth>0')
+    assert page.evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth+2'),(width,lang,path,'overflow')
    code=lang.strip('/') or 'tr'
    page.goto(url+'/brochure-'+code+'.html',wait_until='domcontentloaded')
    assert page.locator('h1').count()==1
    assert page.locator('link[hreflang]').count()==5
    assert page.locator('.sectors .sector').count()==6
    assert page.locator('.steps li').count()==3
+   assert ' '.join(page.locator('.toolbar .legal-brand').inner_text().split())=='TOPRAK GRUP GLOBAL GIDA İNŞAAT İTHALAT İHRACAT TİCARET VE SANAYİ LİMİTED ŞİRKETİ'
+   assert page.locator('.toolbar .legal-brand-suffix').is_visible()
+   assert page.locator('.toolbar .legal-brand-suffix').evaluate('el=>el.scrollWidth<=el.clientWidth+2')
    assert page.locator('.toolbar button.print').is_visible()
    assert page.locator('.languages a').count()==4
    assert page.locator('.languages a[aria-current="page"]').count()==1
